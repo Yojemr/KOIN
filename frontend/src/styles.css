@@ -1,0 +1,24 @@
+.koin-shell .koin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.koin-shell .koin-main {
+  max-inline-size: 40rem;
+  padding-block: clamp(4rem, 13vw, 8rem);
+}
+
+.koin-shell .koin-title {
+  margin-block-end: 0.75rem;
+  font-size: clamp(2.25rem, 7vw, 4rem);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.koin-shell .koin-description {
+  max-inline-size: 32rem;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+}

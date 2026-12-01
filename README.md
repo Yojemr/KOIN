@@ -1,0 +1,74 @@
+# KOIN
+
+Administrador web de finanzas personales para registrar ingresos y gastos, organizar movimientos por categoría y controlar presupuestos mensuales.
+
+## Alcance del taller
+
+- Registro, inicio de sesión con JWT, persistencia de sesión y perfil con moneda y presupuesto base.
+- Panel mensual con balance, indicadores de ingresos y egresos y gráficos por categoría.
+- Listado, creación, edición y eliminación de transacciones con fecha, monto, descripción, tipo y categoría.
+- Filtros por fechas, tipo y categoría, con búsqueda por texto.
+- Categorías personalizadas, presupuestos mensuales y alertas visuales al superar el límite.
+- Interfaz adaptable con temas claro y oscuro. Instalación como PWA en dispositivos compatibles.
+
+## Arquitectura
+
+| Componente | Tecnología | Ubicación |
+| --- | --- | --- |
+| Interfaz | React, Vite, Material UI, CSS personalizado y custom hooks | `frontend/` · Vercel |
+| API REST | Node.js, Express, JWT y Swagger/OpenAPI | `backend/` · Render |
+| Datos | PostgreSQL y Prisma ORM | PostgreSQL administrado en la entrega |
+
+```text
+frontend/src/features/
+  auth/           Sesión y perfil
+  dashboard/      Balance e indicadores
+  transactions/   Movimientos, filtros y búsqueda
+  categories/     Categorías personalizadas
+  budgets/        Límites y alertas
+backend/
+  src/            API, validación y acceso a datos
+  prisma/         Esquema y migraciones
+```
+
+## Modelo relacional preliminar
+
+```mermaid
+erDiagram
+    USERS ||--o{ CATEGORIES : crea
+    USERS ||--o{ TRANSACTIONS : registra
+    USERS ||--o{ BUDGETS : define
+    CATEGORIES ||--o{ TRANSACTIONS : clasifica
+    CATEGORIES ||--o{ BUDGETS : organiza
+```
+
+Cada movimiento y presupuesto pertenece a un usuario y se vincula con una categoría del mismo usuario. Los presupuestos se identifican por usuario, categoría y mes. El perfil conserva la moneda y el presupuesto base.
+
+## Instalación local
+
+Requiere Node.js 24, pnpm 11.25 y acceso a una base PostgreSQL. Crea `backend/.env` a partir de `backend/.env.example` y configura `DATABASE_URL` con la conexión a tu base. `HOST` y `PORT` permiten ajustar la dirección de escucha de la API.
+
+Desde `backend/`:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm db:generate
+pnpm dev
+```
+
+Desde `frontend/`, en otra terminal:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Abre `http://localhost:5173` para ver la interfaz. La API responde en `http://127.0.0.1:3000/health`. La respuesta `200` confirma una consulta a PostgreSQL. Si se pierde la conexión durante la ejecución, la ruta responde `503`.
+
+## Trabajo en equipo
+
+- [Requisitos funcionales, técnicos y de entrega](REQUIREMENTS.md).
+- [Flujo de contribución y calendario de entregas](CONTRIBUTING.md).
+- [Guía para agentes y criterios de revisión](AGENTS.md).
+
+[Guía del Taller 4](https://app.notion.com/p/Taller-4-Desarrollo-backend-y-frontend-DB-Github-Deploy-42977e4d98fb80f3afb6fa7e2cc4c4cf)
