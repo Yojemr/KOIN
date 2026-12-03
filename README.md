@@ -44,6 +44,8 @@ erDiagram
 
 Cada movimiento y presupuesto pertenece a un usuario y se vincula con una categoría del mismo usuario. Los presupuestos se identifican por usuario, categoría y mes. El perfil conserva la moneda y el presupuesto base.
 
+Los movimientos y presupuestos se expresan en la moneda base del usuario. PostgreSQL almacena los importes como decimales exactos y exige que la categoría y el registro financiero tengan el mismo propietario.
+
 ## Instalación local
 
 Requiere Node.js 24, pnpm 11.25 y acceso a una base PostgreSQL. Crea `backend/.env` a partir de `backend/.env.example` y configura `DATABASE_URL` con la conexión a tu base. `HOST` y `PORT` permiten ajustar la dirección de escucha de la API.
@@ -52,9 +54,12 @@ Desde `backend/`:
 
 ```sh
 pnpm install --frozen-lockfile
+pnpm exec prisma migrate deploy
 pnpm db:generate
 pnpm dev
 ```
+
+`DATABASE_URL` conecta Express a PostgreSQL. `DIRECT_URL` permite usar una conexión directa para Prisma CLI cuando la aplicación usa un agrupador de conexiones. Si se usa `prisma migrate dev` y el proveedor requiere una base temporal explícita, `SHADOW_DATABASE_URL` apunta a una base auxiliar independiente.
 
 Desde `frontend/`, en otra terminal:
 
