@@ -2,13 +2,22 @@
   "openapi": "3.0.3",
   "info": {
     "title": "KOIN API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Servicios HTTP de KOIN para la administración de finanzas personales."
   },
   "servers": [{ "url": "/" }],
+  "tags": [
+    { "name": "Salud" },
+    { "name": "Autenticación" },
+    {
+      "name": "Transacciones",
+      "description": "CRUD de transacciones (ingresos y gastos) del usuario autenticado, con filtros combinados, búsqueda por descripción y paginación."
+    }
+  ],
   "paths": {
     "/health": {
       "get": {
+        "tags": ["Salud"],
         "summary": "Comprobar el acceso a PostgreSQL",
         "operationId": "checkHealth",
         "responses": {
@@ -47,6 +56,7 @@
     },
     "/api/v1": {
       "get": {
+        "tags": ["Salud"],
         "summary": "Consultar la versión de la API",
         "operationId": "getApiVersion",
         "responses": {
@@ -60,6 +70,546 @@
                   "properties": {
                     "name": { "type": "string", "example": "KOIN API" },
                     "version": { "type": "string", "example": "v1" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Registrar una cuenta",
+        "operationId": "registerUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthRegister" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Cuenta creada y sesión iniciada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthSession" }
+              }
+            }
+          },
+          "409": {
+            "description": "El correo ya está registrado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": ["Autenticación"],
+        "summary": "Iniciar sesión",
+        "operationId": "loginUser",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AuthLogin" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sesión iniciada",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/AuthSession" }
+              }
+            }
+          },
+          "401": {
+            "description": "Credenciales inválidas",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions": {
+      "get": {
+        "tags": ["Transacciones"],
+        "summary": "Listar transacciones del usuario autenticado",
+        "operationId": "listTransactions",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Fecha inicial inclusiva en formato YYYY-MM-DD.",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Fecha final inclusiva en formato YYYY-MM-DD.",
+            "schema": { "type": "string", "format": "date" }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": { "$ref": "#/components/schemas/TransactionType" }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Texto buscado en la descripción sin distinguir mayúsculas.",
+            "schema": { "type": "string", "maxLength": 100 }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "default": 1 }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transacciones que cumplen los filtros combinados",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/TransactionList" }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente o inválida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Filtros inválidos",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Transacciones"],
+        "summary": "Crear una transacción",
+        "operationId": "createTransaction",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TransactionInput" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Transacción creada",
+            "headers": {
+              "Location": {
+                "description": "Ruta de la transacción creada.",
+                "schema": { "type": "string" }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "$ref": "#/components/schemas/Transaction" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente o inválida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos o categoría ajena",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": { "type": "string", "format": "uuid" }
+        }
+      ],
+      "get": {
+        "tags": ["Transacciones"],
+        "summary": "Consultar una transacción",
+        "operationId": "getTransaction",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Transacción del usuario autenticado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "$ref": "#/components/schemas/Transaction" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente o inválida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Transacción inexistente o fuera del alcance del usuario",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Identificador inválido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Transacciones"],
+        "summary": "Actualizar una transacción",
+        "operationId": "updateTransaction",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TransactionUpdate" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Transacción actualizada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "$ref": "#/components/schemas/Transaction" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sesión ausente o inválida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Transacción inexistente o fuera del alcance del usuario",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos inválidos o categoría ajena",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Transacciones"],
+        "summary": "Eliminar una transacción",
+        "operationId": "deleteTransaction",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Transacción eliminada" },
+          "401": {
+            "description": "Sesión ausente o inválida",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "404": {
+            "description": "Transacción inexistente o fuera del alcance del usuario",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          },
+          "422": {
+            "description": "Identificador inválido",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "TransactionType": {
+        "type": "string",
+        "enum": ["INCOME", "EXPENSE"]
+      },
+      "Transaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "amount",
+          "description",
+          "date",
+          "category",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "type": { "$ref": "#/components/schemas/TransactionType" },
+          "amount": {
+            "type": "string",
+            "example": "35000.00",
+            "description": "Importe decimal positivo con hasta cuatro cifras fraccionarias."
+          },
+          "description": { "type": "string", "maxLength": 300, "example": "Mercado" },
+          "date": { "type": "string", "format": "date", "example": "2026-12-03" },
+          "category": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "string", "format": "uuid" },
+              "name": { "type": "string", "maxLength": 100 }
+            }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "TransactionInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "amount", "description", "date", "categoryId"],
+        "properties": {
+          "type": { "$ref": "#/components/schemas/TransactionType" },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,4})?$",
+            "example": "35000.00",
+            "description": "Cadena decimal positiva con hasta cuatro cifras fraccionarias."
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "date": { "type": "string", "format": "date", "example": "2026-12-03" },
+          "categoryId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "TransactionUpdate": {
+        "type": "object",
+        "additionalProperties": false,
+        "minProperties": 1,
+        "properties": {
+          "type": { "$ref": "#/components/schemas/TransactionType" },
+          "amount": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,4})?$",
+            "example": "35000.00"
+          },
+          "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "date": { "type": "string", "format": "date" },
+          "categoryId": { "type": "string", "format": "uuid" }
+        }
+      },
+      "TransactionList": {
+        "type": "object",
+        "required": ["data", "pagination"],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Transaction" }
+          },
+          "pagination": {
+            "type": "object",
+            "required": ["page", "limit", "total", "totalPages"],
+            "properties": {
+              "page": { "type": "integer", "minimum": 1 },
+              "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "total": { "type": "integer", "minimum": 0 },
+              "totalPages": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      },
+      "AuthRegister": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "name", "password", "currency"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "password": { "type": "string", "minLength": 8, "maxLength": 128 },
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{3}$",
+            "description": "Código ISO 4217; se normaliza a mayúsculas."
+          },
+          "baseBudget": {
+            "type": "string",
+            "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,4})?$",
+            "nullable": true
+          }
+        }
+      },
+      "AuthLogin": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 254 },
+          "password": { "type": "string", "maxLength": 128 }
+        }
+      },
+      "AuthSession": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["token", "user"],
+            "properties": {
+              "token": { "type": "string", "description": "JWT para Authorization: Bearer." },
+              "user": { "$ref": "#/components/schemas/User" }
+            }
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": ["id", "email", "name", "currency", "baseBudget", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "email": { "type": "string", "format": "email" },
+          "name": { "type": "string" },
+          "currency": { "type": "string", "example": "COP" },
+          "baseBudget": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "string", "example": "VALIDATION_ERROR" },
+              "message": {
+                "type": "string",
+                "example": "El importe debe ser mayor que cero."
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["field", "message"],
+                  "properties": {
+                    "field": { "type": "string", "example": "amount" },
+                    "message": {
+                      "type": "string",
+                      "example": "El importe debe ser mayor que cero."
+                    }
                   }
                 }
               }

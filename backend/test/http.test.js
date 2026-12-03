@@ -87,6 +87,14 @@ test('infraestructura HTTP de KOIN', async (t) => {
     const specification = await fetch(`${base}/openapi.json`);
     assert.equal(specification.status, 200);
     const document = await specification.json();
-    assert.deepEqual(Object.keys(document.paths).sort(), ['/api/v1', '/health']);
+    assert.deepEqual(Object.keys(document.paths).sort(), [
+      '/api/v1',
+      '/api/v1/auth/login',
+      '/api/v1/auth/register',
+      '/api/v1/transactions',
+      '/api/v1/transactions/{id}',
+      '/health',
+    ]);
+    assert.equal(document.components.securitySchemes.bearerAuth.scheme, 'bearer');
   });
 });

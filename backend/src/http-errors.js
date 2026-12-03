@@ -1,8 +1,11 @@
 export class HttpError extends Error {
-  constructor(status, code, message) {
+  constructor(status, code, message, details) {
     super(message);
     this.status = status;
     this.code = code;
+    if (details !== undefined) {
+      this.details = details;
+    }
   }
 }
 
@@ -25,7 +28,10 @@ export function handleHttpError(error, _request, response, next) {
     console.error('Error inesperado en la API de KOIN.');
   }
 
-  response.status(failure.status).json({
-    error: { code: failure.code, message: failure.message },
-  });
+  const body = { code: failure.code, message: failure.message };
+  if (failure.details !== undefined) {
+    body.details = failure.details;
+  }
+
+  response.status(failure.status).json({ error: body });
 }
