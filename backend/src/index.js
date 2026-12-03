@@ -1,6 +1,5 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import express from 'express';
-import { PrismaClient } from './generated/prisma/client.ts';
+import { createApp } from './app.js';
+import { createPrismaClient } from './database.js';
 
 const { DATABASE_URL, HOST = '127.0.0.1', PORT = '3000' } = process.env;
 const port = Number(PORT);
@@ -15,25 +14,16 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
-const adapter = new PrismaPg({
-  connectionString: DATABASE_URL,
-  connectionTimeoutMillis: 5000,
-  query_timeout: 5000,
-});
-const prisma = new PrismaClient({ adapter });
-const app = express();
-app.disable('x-powered-by');
+const defaultOrigins = process.env.NODE_ENV === 'production'
+  ? ''
+  : 'http://localhost:5173,http://127.0.0.1:5173';
+const allowedOrigins = (process.env.CORS_ORIGINS ?? defaultOrigins)
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 
-app.get('/health', async (_request, response) => {
-  response.set('Cache-Control', 'no-store');
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    response.json({ status: 'ok', database: 'connected' });
-  } catch {
-    response.status(503).json({ status: 'unavailable', database: 'unreachable' });
-  }
-});
+const prisma = createPrismaClient(DATABASE_URL);
+const app = createApp({ prisma, allowedOrigins });
 
 try {
   await prisma.$queryRaw`SELECT 1`;

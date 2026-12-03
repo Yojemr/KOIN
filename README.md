@@ -63,11 +63,14 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Abre `http://localhost:5173` para ver la interfaz. La API responde en `http://127.0.0.1:3000/health`. La respuesta `200` confirma una consulta a PostgreSQL. Si se pierde la conexión durante la ejecución, la ruta responde `503`.
+Abre `http://localhost:5173` para ver la interfaz. El servidor expone [Swagger](http://127.0.0.1:3000/docs/), [OpenAPI](http://127.0.0.1:3000/openapi.json) y la [comprobación de salud](http://127.0.0.1:3000/health). Una respuesta `200` en `/health` confirma una consulta a PostgreSQL. Si se pierde la conexión durante la ejecución, la ruta responde `503`.
+
+Si cambias la dirección del backend, configura `frontend/.env` a partir de `frontend/.env.example`. El cliente HTTP común se encuentra en `frontend/src/shared/api/client.js`. Define `CORS_ORIGINS` en el backend como una lista de orígenes separados por coma. En desarrollo se admiten por defecto `http://localhost:5173` y `http://127.0.0.1:5173`.
 
 ## Trabajo en equipo
 
 - [Requisitos funcionales, técnicos y de entrega](REQUIREMENTS.md).
+- [Contrato de la API](docs/api-contract.md).
 - [Flujo de contribución y calendario de entregas](CONTRIBUTING.md).
 - [Guía para agentes y criterios de revisión](AGENTS.md).
 

@@ -1,0 +1,72 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "KOIN API",
+    "version": "1.0.0",
+    "description": "Servicios HTTP de KOIN para la administración de finanzas personales."
+  },
+  "servers": [{ "url": "/" }],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Comprobar el acceso a PostgreSQL",
+        "operationId": "checkHealth",
+        "responses": {
+          "200": {
+            "description": "Base de datos accesible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "database"],
+                  "properties": {
+                    "status": { "type": "string", "enum": ["ok"] },
+                    "database": { "type": "string", "enum": ["connected"] }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Base de datos fuera de servicio",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "database"],
+                  "properties": {
+                    "status": { "type": "string", "enum": ["unavailable"] },
+                    "database": { "type": "string", "enum": ["unreachable"] }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "summary": "Consultar la versión de la API",
+        "operationId": "getApiVersion",
+        "responses": {
+          "200": {
+            "description": "Nombre y versión de la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["name", "version"],
+                  "properties": {
+                    "name": { "type": "string", "example": "KOIN API" },
+                    "version": { "type": "string", "example": "v1" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
