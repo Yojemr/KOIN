@@ -1,3 +1,4 @@
 allowBuilds:
   '@prisma/engines@7.10.1': true
+  '@scarf/scarf': false
   'prisma@7.10.1': true

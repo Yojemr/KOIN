@@ -1,0 +1,61 @@
+# Contrato de la API de KOIN
+
+El contrato describe el intercambio de datos entre los módulos de React y Express. Los recursos de la aplicación usan el prefijo `/api/v1`. `GET /api/v1` identifica el servicio y `GET /health` comprueba su acceso a PostgreSQL. Swagger presenta las rutas implementadas en `/docs` y el esquema que las describe se publica en `/openapi.json`.
+
+Los routers de los módulos se montan desde `backend/src/index.js` y se pasan a `createApp` en la opción `routes`. El cliente Prisma compartido está disponible mediante `request.app.locals.prisma`. Los errores de dominio usan `HttpError` y el cliente HTTP del frontend recibe el JWT mediante la opción `token` de cada solicitud protegida.
+
+## Rutas por módulo
+
+| Módulo | Rutas bajo `/api/v1` | Comportamiento |
+| --- | --- | --- |
+| Autenticación | `POST /auth/register`, `POST /auth/login` | Registrar un usuario con su moneda base e iniciar su sesión con JWT. |
+| Perfil | `GET`, `PATCH` y `DELETE /users/me` | Consultar, actualizar y eliminar la cuenta del usuario autenticado. |
+| Categorías | `GET` y `POST /categories`, `GET`, `PATCH` y `DELETE /categories/{id}` | Administrar categorías propias. La eliminación de una categoría vinculada devuelve `409`. |
+| Transacciones | `GET` y `POST /transactions`, `GET`, `PATCH` y `DELETE /transactions/{id}` | Administrar ingresos y gastos. El listado acepta `from`, `to`, `type`, `categoryId` y `q` para buscar en la descripción. Los filtros se combinan y las fechas límite se incluyen. |
+| Presupuestos | `GET` y `POST /budgets`, `GET`, `PATCH` y `DELETE /budgets/{id}` | Administrar un límite por categoría y mes. El listado admite el filtro `month`. |
+| Dashboard | `GET /dashboard?month=YYYY-MM` | Consultar ingresos, egresos, balance y totales por categoría para el mes indicado. |
+
+## Identidad y datos
+
+- Las rutas protegidas reciben el JWT en `Authorization: Bearer <token>`. La identidad verificada por el servidor determina el propietario de las consultas y escrituras. Las respuestas de perfil y autenticación excluyen el hash de la contraseña.
+- Los identificadores son cadenas UUID. `userId` se obtiene de la sesión y `categoryId` debe corresponder a una categoría del usuario autenticado.
+- Las fechas de los movimientos se intercambian como `YYYY-MM-DD`. Los meses se intercambian como `YYYY-MM` y se guardan en PostgreSQL con el primer día de cada mes.
+- Los importes de entrada y salida son cadenas decimales con hasta cuatro cifras fraccionarias. `amount` es positivo y `type` admite `INCOME` y `EXPENSE`. Los límites y el presupuesto base admiten cero. El presupuesto base puede quedar sin definir.
+- La moneda se guarda en el perfil como un código ISO 4217 de tres letras. Las transacciones y los presupuestos usan la moneda base de su propietario. Cambiarla después de registrar importes requiere un proceso explícito de conversión. La actualización ordinaria del perfil devuelve `409` si ese cambio alteraría el significado de valores existentes.
+- El consumo mensual de un presupuesto suma los egresos de su categoría durante el mes. Se considera excedido cuando el consumo es mayor que el límite. El balance mensual se calcula como ingresos menos egresos.
+
+Ejemplo de creación de un movimiento ficticio.
+
+```json
+{
+  "type": "EXPENSE",
+  "amount": "35000.00",
+  "date": "2026-12-03",
+  "description": "Mercado",
+  "categoryId": "f85e154b-641c-4bcd-81dc-ee45dd91a4de"
+}
+```
+
+## Respuestas y errores
+
+| Estado | Uso |
+| --- | --- |
+| `200` | Consulta, actualización o inicio de sesión exitosos. |
+| `201` | Recurso creado. |
+| `204` | Recurso eliminado. Cuerpo vacío. |
+| `400` | Solicitud mal formada. |
+| `401` | Credenciales o sesión inválidas. |
+| `404` | Recurso inexistente o fuera del alcance del usuario autenticado. |
+| `409` | Conflicto con el estado actual del recurso. |
+| `413` | El cuerpo de la solicitud excede el tamaño admitido. |
+| `415` | La solicitud usa una codificación incompatible. |
+| `422` | Error de validación de los datos. |
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "El importe debe ser mayor que cero."
+  }
+}
+```
