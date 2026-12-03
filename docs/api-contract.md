@@ -2,7 +2,7 @@
 
 El contrato describe el intercambio de datos entre los módulos de React y Express. Los recursos de la aplicación usan el prefijo `/api/v1`. `GET /api/v1` identifica el servicio y `GET /health` comprueba su acceso a PostgreSQL. Swagger presenta las rutas implementadas en `/docs` y el esquema que las describe se publica en `/openapi.json`.
 
-Los routers de los módulos se montan desde `backend/src/index.js` y se pasan a `createApp` en la opción `routes`. El cliente Prisma compartido está disponible mediante `request.app.locals.prisma`. Los errores de dominio usan `HttpError` y el cliente HTTP del frontend recibe el JWT mediante la opción `token` de cada solicitud protegida.
+Los routers de los módulos se montan desde `backend/src/api.js` y se pasan a `createApp` en la opción `routes`. El cliente Prisma compartido está disponible mediante `request.app.locals.prisma`. Los errores de dominio usan `HttpError` y el cliente HTTP del frontend recibe el JWT mediante la opción `token` de cada solicitud protegida.
 
 ## Rutas por módulo
 
@@ -36,6 +36,64 @@ Ejemplo de creación de un movimiento ficticio.
 }
 ```
 
+## Contrato del módulo de transacciones
+
+Todas las rutas de `/transactions` requieren `Authorization: Bearer <token>` y responden con `Cache-Control: no-store`. La categoría indicada debe pertenecer al usuario autenticado; de lo contrario la API responde `422` con el código `CATEGORY_NOT_FOUND`. Los movimientos de otro usuario responden `404` con `TRANSACTION_NOT_FOUND` para no revelar su existencia.
+
+### Crear y actualizar
+
+`POST /transactions` exige `type`, `amount`, `description`, `date` y `categoryId`. `PATCH /transactions/{id}` acepta uno o más de esos campos y rechaza un cuerpo vacío. Los campos desconocidos se rechazan para detectar errores de escritura.
+
+| Campo | Regla |
+| --- | --- |
+| `type` | `INCOME` o `EXPENSE`, en mayúsculas. |
+| `amount` | Cadena decimal positiva, sin signo, con hasta 15 cifras enteras y 4 fraccionarias. No admite ceros a la izquierda, coma decimal ni notación científica. |
+| `description` | Texto recortado de 1 a 300 caracteres, sin caracteres de control. |
+| `date` | Fecha de calendario válida en formato `YYYY-MM-DD`, entre 1900 y 2100. |
+| `categoryId` | UUID de una categoría del usuario autenticado. |
+
+La creación responde `201` con `Location` y el cuerpo `{ "data": Transaction }`. La actualización responde `200` con el mismo formato.
+
+```json
+{
+  "data": {
+    "id": "5c1f3d5e-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+    "type": "EXPENSE",
+    "amount": "35000",
+    "description": "Mercado",
+    "date": "2026-12-03",
+    "category": {
+      "id": "f85e154b-641c-4bcd-81dc-ee45dd91a4de",
+      "name": "Comida"
+    },
+    "createdAt": "2026-12-03T15:04:05.000Z",
+    "updatedAt": "2026-12-03T15:04:05.000Z"
+  }
+}
+```
+
+### Listar
+
+`GET /transactions` combina los filtros `from`, `to`, `type`, `categoryId` y `q`. Las fechas `from` y `to` se incluyen y `q` busca en la descripción sin distinguir mayúsculas. Los filtros vacíos se ignoran. La respuesta se ordena por fecha descendente y se pagina con `page` (desde 1) y `limit` (1 a 100, predeterminado 20).
+
+```json
+{
+  "data": [],
+  "pagination": {
+    "page": 1,
+    "limit": 20,
+    "total": 0,
+    "totalPages": 0
+  }
+}
+```
+
+Si `from` es posterior a `to`, o si un filtro no cumple su formato, la API responde `422` con `VALIDATION_ERROR` y la lista de campos en `error.details`.
+
+### Consultar y eliminar
+
+`GET /transactions/{id}` responde `200` con `{ "data": Transaction }`. `DELETE /transactions/{id}` responde `204` sin cuerpo. En ambos casos un identificador con formato inválido devuelve `422`, uno inexistente o ajeno devuelve `404`.
+
 ## Respuestas y errores
 
 | Estado | Uso |
@@ -55,7 +113,11 @@ Ejemplo de creación de un movimiento ficticio.
 {
   "error": {
     "code": "VALIDATION_ERROR",
-    "message": "El importe debe ser mayor que cero."
+    "message": "Revisa los datos enviados.",
+    "details": [
+      { "field": "amount", "message": "El importe debe ser mayor que cero." },
+      { "field": "date", "message": "La fecha no es una fecha válida." }
+    ]
   }
 }
 ```
