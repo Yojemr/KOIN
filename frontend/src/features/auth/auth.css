@@ -1,0 +1,30 @@
+/*
+ * Estilos con alcance al módulo de autenticación.
+ * Todo cuelga de .koin-auth para no filtrar reglas al resto de KOIN.
+ */
+
+.koin-auth .koin-auth__reveal {
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.4rem;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.75;
+}
+
+.koin-auth .koin-auth__reveal:hover,
+.koin-auth .koin-auth__reveal:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+.koin-auth .koin-auth__reveal:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+
