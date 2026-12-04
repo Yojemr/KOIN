@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { once } from 'node:events';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { loadEnvFile } from 'node:process';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createApp } from '../src/app.js';
@@ -9,15 +11,63 @@ import { createPrismaClient } from '../src/database.js';
 import { createToken } from '../src/modules/auth/auth.service.js';
 import { createApiRouter } from '../src/api.js';
 
-const databaseUrl = process.env.TEST_DATABASE_URL;
 const backendDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const envFile = path.join(backendDirectory, '.env');
+if (existsSync(envFile)) loadEnvFile(envFile);
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
 const SECRET = 'secreto-de-integracion-con-mas-de-32-caracteres';
+
+function assertTestDatabase(url, environment) {
+  assert.ok(URL.canParse(url), 'TEST_DATABASE_URL debe ser una URL de PostgreSQL válida.');
+  const target = new URL(url);
+  assert.ok(
+    ['postgresql:', 'postgres:'].includes(target.protocol) &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(target.hostname) &&
+      /^\/[a-z0-9_]+_test$/.test(target.pathname) &&
+      !target.search && !target.hash,
+    'TEST_DATABASE_URL debe usar PostgreSQL local, una base terminada en _test y ningún parámetro de conexión.',
+  );
+
+  const name = target.pathname.slice(1);
+  for (const variable of ['DATABASE_URL', 'DIRECT_URL']) {
+    const configured = environment[variable];
+    if (!configured) continue;
+    assert.ok(URL.canParse(configured), `Revisa el formato de ${variable} antes de ejecutar las pruebas.`);
+    const connection = new URL(configured);
+    const configuredNames = [
+      connection.pathname.slice(1) || connection.username,
+      ...connection.searchParams.getAll('dbname'),
+      ...connection.searchParams.getAll('database'),
+    ];
+    assert.ok(
+      !configuredNames.some((value) => decodeURIComponent(value) === name),
+      `TEST_DATABASE_URL debe usar un nombre de base distinto al de ${variable}.`,
+    );
+  }
+}
+
+test('la base de integración debe ser local, exclusiva y distinta de las bases de la API', () => {
+  const testUrl = 'postgresql://koin@127.0.0.1:5432/koin_test';
+  assert.doesNotThrow(() => assertTestDatabase(testUrl, {
+    DIRECT_URL: 'postgresql://koin@db.example.test/koin_dev',
+  }));
+  assert.throws(() => assertTestDatabase('postgresql://koin@db.example.test/koin_test', {}), /PostgreSQL local/);
+  assert.throws(() => assertTestDatabase(`${testUrl}?host=db.example.test`, {}), /PostgreSQL local/);
+  assert.throws(() => assertTestDatabase('postgresql://koin@127.0.0.1/koin', {}), /terminada en _test/);
+
+  for (const variable of ['DATABASE_URL', 'DIRECT_URL']) {
+    assert.throws(() => assertTestDatabase(testUrl, {
+      [variable]: 'postgresql://otro@localhost/koin%5Ftest?sslmode=require',
+    }), new RegExp(variable));
+  }
+});
 
 function runMigrations(url) {
   const prismaCli = path.join(backendDirectory, 'node_modules', 'prisma', 'build', 'index.js');
   execFileSync(process.execPath, [prismaCli, 'migrate', 'deploy'], {
     cwd: backendDirectory,
-    env: { ...process.env, DATABASE_URL: url },
+    env: { ...process.env, DATABASE_URL: url, DIRECT_URL: url },
     stdio: 'pipe',
   });
 }
@@ -25,6 +75,7 @@ function runMigrations(url) {
 test('API de transacciones (integración)', {
   skip: databaseUrl ? false : 'Define TEST_DATABASE_URL para ejecutar las pruebas de integración.',
 }, async (t) => {
+  assertTestDatabase(databaseUrl, process.env);
   runMigrations(databaseUrl);
 
   const prisma = createPrismaClient(databaseUrl);
