@@ -18,8 +18,10 @@ features/auth/
   auth.css                 Estilos con alcance a `.koin-auth`
   components/              Formularios, campos y diálogos reutilizables
   pages/                   LoginPage, RegisterPage y ProfilePage
-  preview/                 Vista previa aislada (no va a la navegación final)
 ```
+
+La vista previa temporal se retiró del módulo conforme a `AGENTS.md`. La
+integración y la prueba en la aplicación se coordinan con el líder.
 
 ## Integración (responsabilidad del líder)
 
@@ -82,7 +84,12 @@ El token se envía con el cliente HTTP compartido
 - El token se conserva en `localStorage` bajo `koin.auth.session.v1` para
   mantener la sesión entre visitas. Al arrancar se revalida con
   `GET /users/me`; un `401` limpia la sesión.
+- Una sesión que no se pueda verificar con el servidor **no se considera
+  autenticada**: se borra el token local y se pide iniciar sesión de nuevo.
 - Al cerrar sesión o eliminar la cuenta se borra el token del dispositivo.
+- Las respuestas de solicitudes iniciadas antes de un cierre de sesión se
+  descartan mediante una generación de sesión; no pueden volver a autenticar
+  al usuario.
 - Los formularios validan en el cliente, pero el backend vuelve a validar y es
   la fuente de verdad.
 - La eliminación de cuenta exige escribir `ELIMINAR` y advierte que borra
@@ -91,27 +98,23 @@ El token se envía con el cliente HTTP compartido
   que solo detecta el servidor se muestran como mensaje general. Las reglas
   locales replican las del backend para cubrir los casos habituales.
 
-## Vista previa y pruebas
+## Pruebas funcionales
 
-La vista previa se sirve en `/src/features/auth/preview/` y no requiere
-modificar `App.jsx`:
-
-```sh
-cd frontend
-pnpm dev
-# Abrir http://localhost:5173/src/features/auth/preview/
-```
-
-Necesita la API en `VITE_API_BASE_URL` (por defecto
-`http://127.0.0.1:3000`). La vista previa incluye un botón para alternar entre
-tema claro y oscuro.
-
-Comprobaciones sugeridas:
+Una vez integrado en la aplicación, verificar:
 
 1. Registro con nombre, correo nuevo, moneda, presupuesto base y contraseña.
-2. Recarga de la página: la sesión debe mantenerse y el perfil revalidarse.
-3. Cierre de sesión y nuevo inicio con las mismas credenciales.
-4. Contraseña incorrecta: mensaje de error sin revelar qué campo falló.
-5. Cambio de nombre, moneda y presupuesto base; recarga para confirmar.
-6. Eliminación de cuenta con confirmación `ELIMINAR`.
-7. Vista móvil y de escritorio, en tema claro y oscuro.
+2. Validaciones locales: campos obligatorios, correo inválido, moneda distinta
+   de tres letras, presupuesto con formato inválido y contraseñas que no
+   coinciden.
+3. Inicio de sesión con credenciales correctas e incorrectas.
+4. Recarga de la página: la sesión se mantiene y el perfil se revalida con la
+   API.
+5. Expiración del JWT: con un token vencido, la aplicación vuelve al inicio de
+   sesión y borra la sesión local.
+6. Sesión no verificable: si `GET /users/me` falla por red, la aplicación no
+   muestra el perfil ni considera autenticado al usuario.
+7. Cierre de sesión durante una actualización pendiente: la respuesta tardía no
+   debe restaurar la sesión.
+8. Edición de nombre, moneda y presupuesto base; recarga para confirmar.
+9. Eliminación de cuenta con confirmación `ELIMINAR`.
+10. Vistas móvil y de escritorio, en tema claro y oscuro.

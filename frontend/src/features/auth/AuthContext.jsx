@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { ApiError } from '../../shared/api/client.js';
@@ -61,21 +62,42 @@ export function AuthProvider({
   const [notice, setNotice] = useState(null);
   const [pending, setPending] = useState(false);
 
-  const persist = useCallback((token, user) => {
+  /**
+   * Generación de sesión. Cada cierre de sesión la incrementa para que las
+   * respuestas de solicitudes iniciadas antes del cierre no puedan volver a
+   * autenticar al usuario.
+   */
+  const generation = useRef(0);
+
+  const isCurrent = useCallback(
+    (value) => generation.current === value,
+    [],
+  );
+
+  const persist = useCallback((token, user, expectedGeneration) => {
+    if (expectedGeneration !== undefined && !isCurrent(expectedGeneration)) {
+      return false;
+    }
+
     store.writeSession({ token, user });
     setSession({ status: 'authenticated', token, user });
-  }, [store]);
+    return true;
+  }, [store, isCurrent]);
 
   const signOut = useCallback((message = null) => {
+    generation.current += 1;
     store.clearSession();
     setSession(ANONYMOUS);
+    setPending(false);
     setError(null);
     setNotice(message);
   }, [store]);
 
-  // Revalida la sesión persistida contra la API al arrancar.
+  // Revalida la sesión persistida contra la API al arrancar. Una sesión que no
+  // se pueda verificar no se considera autenticada.
   useEffect(() => {
     let active = true;
+    const startedAt = generation.current;
     const cached = store.readSession();
 
     if (!cached?.token) {
@@ -88,10 +110,10 @@ export function AuthProvider({
     (async () => {
       try {
         const user = await service.getProfile(cached.token);
-        if (!active) return;
-        persist(cached.token, user);
+        if (!active || !isCurrent(startedAt)) return;
+        persist(cached.token, user, startedAt);
       } catch (caught) {
-        if (!active) return;
+        if (!active || !isCurrent(startedAt)) return;
 
         if (caught instanceof ApiError && caught.status === 401) {
           store.clearSession();
@@ -100,56 +122,58 @@ export function AuthProvider({
           return;
         }
 
-        if (cached.user) {
-          // Sin conexión: se conserva el perfil cacheado y se avisa.
-          setSession({ status: 'authenticated', token: cached.token, user: cached.user });
-          setNotice('No pudimos verificar tu sesión con el servidor. Revisa tu conexión.');
-          return;
-        }
-
+        // Sin respuesta del servidor no se puede confirmar la identidad:
+        // se descarta la sesión local en lugar de confiar en el token.
+        store.clearSession();
         setSession(ANONYMOUS);
-        setError(messageFor(caught, 'No pudimos verificar tu sesión.'));
+        setError(messageFor(caught, 'No pudimos verificar tu sesión. Inicia sesión de nuevo.'));
       }
     })();
 
     return () => { active = false; };
-  }, [service, store, persist]);
+  }, [service, store, persist, isCurrent]);
 
   const login = useCallback(async (credentials) => {
+    const startedAt = generation.current;
     setPending(true);
     setError(null);
     setNotice(null);
 
     try {
       const { token, user } = await service.login(credentials);
-      persist(token, user);
+      if (!isCurrent(startedAt)) return false;
+      persist(token, user, startedAt);
       setNotice('Sesión iniciada correctamente.');
       return true;
     } catch (caught) {
+      if (!isCurrent(startedAt)) return false;
       setError(messageFor(caught, 'No pudimos iniciar sesión.'));
       return false;
     } finally {
-      setPending(false);
+      if (isCurrent(startedAt)) setPending(false);
     }
-  }, [service, persist]);
+  }, [service, persist, isCurrent]);
 
   const register = useCallback(async (input) => {
+    const startedAt = generation.current;
     setPending(true);
     setError(null);
     setNotice(null);
 
     try {
       const { token, user } = await service.register(input);
-      persist(token, user);
+      if (!isCurrent(startedAt)) return false;
+      persist(token, user, startedAt);
       setNotice('Tu cuenta se creó correctamente.');
       return true;
     } catch (caught) {
+      if (!isCurrent(startedAt)) return false;
       setError(messageFor(caught, 'No pudimos crear tu cuenta.'));
       return false;
     } finally {
-      setPending(false);
+      if (isCurrent(startedAt)) setPending(false);
     }
-  }, [service, persist]);
+  }, [service, persist, isCurrent]);
 
   const updateProfile = useCallback(async (patch) => {
     if (!session.token) {
@@ -157,26 +181,31 @@ export function AuthProvider({
       return false;
     }
 
+    const startedAt = generation.current;
     setPending(true);
     setError(null);
     setNotice(null);
 
     try {
       const user = await service.updateProfile(session.token, patch);
-      persist(session.token, user);
+      if (!isCurrent(startedAt)) return false;
+      persist(session.token, user, startedAt);
       setNotice('Perfil actualizado.');
       return true;
     } catch (caught) {
+      if (!isCurrent(startedAt)) return false;
+
       if (caught instanceof ApiError && caught.status === 401) {
         signOut('Tu sesión expiró. Inicia sesión de nuevo.');
         return false;
       }
+
       setError(messageFor(caught, 'No pudimos guardar los cambios.'));
       return false;
     } finally {
-      setPending(false);
+      if (isCurrent(startedAt)) setPending(false);
     }
-  }, [session.token, service, persist, signOut]);
+  }, [session.token, service, persist, signOut, isCurrent]);
 
   const deleteAccount = useCallback(async () => {
     if (!session.token) {
@@ -184,42 +213,53 @@ export function AuthProvider({
       return false;
     }
 
+    const startedAt = generation.current;
     setPending(true);
     setError(null);
     setNotice(null);
 
     try {
       await service.deleteAccount(session.token);
+      if (!isCurrent(startedAt)) return false;
       signOut('Tu cuenta se eliminó. Puedes crear otra cuando quieras.');
       return true;
     } catch (caught) {
+      if (!isCurrent(startedAt)) return false;
+
       if (caught instanceof ApiError && caught.status === 401) {
         signOut('Tu sesión expiró. Inicia sesión de nuevo.');
         return false;
       }
+
       setError(messageFor(caught, 'No pudimos eliminar tu cuenta.'));
       return false;
     } finally {
-      setPending(false);
+      if (isCurrent(startedAt)) setPending(false);
     }
-  }, [session.token, service, signOut]);
+  }, [session.token, service, signOut, isCurrent]);
 
   const refreshProfile = useCallback(async () => {
     if (!session.token) return false;
 
+    const startedAt = generation.current;
+
     try {
       const user = await service.getProfile(session.token);
-      persist(session.token, user);
+      if (!isCurrent(startedAt)) return false;
+      persist(session.token, user, startedAt);
       return true;
     } catch (caught) {
+      if (!isCurrent(startedAt)) return false;
+
       if (caught instanceof ApiError && caught.status === 401) {
         signOut('Tu sesión expiró. Inicia sesión de nuevo.');
         return false;
       }
+
       setError(messageFor(caught, 'No pudimos actualizar tu perfil.'));
       return false;
     }
-  }, [session.token, service, persist, signOut]);
+  }, [session.token, service, persist, signOut, isCurrent]);
 
   const logout = useCallback(() => {
     signOut('Cerraste sesión.');
