@@ -1,0 +1,51 @@
+name: CI de KOIN
+
+on:
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verificar API y frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: koin
+          POSTGRES_PASSWORD: koin_test
+          POSTGRES_DB: koin_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U koin -d koin_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm install --global pnpm@11.25.0
+      - name: API
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql://koin:koin_test@127.0.0.1:5432/koin_test
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm db:validate
+          pnpm db:generate
+          pnpm test
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
