@@ -18,6 +18,7 @@ features/auth/
   auth.css                 Estilos con alcance a `.koin-auth`
   components/              Formularios, campos y diálogos reutilizables
   pages/                   LoginPage, RegisterPage y ProfilePage
+  docs/evidencias/         Capturas de las pruebas funcionales
 ```
 
 La vista previa temporal se retiró del módulo conforme a `AGENTS.md`. La
@@ -118,3 +119,19 @@ Una vez integrado en la aplicación, verificar:
 8. Edición de nombre, moneda y presupuesto base; recarga para confirmar.
 9. Eliminación de cuenta con confirmación `ELIMINAR`.
 10. Vistas móvil y de escritorio, en tema claro y oscuro.
+
+## Evidencias
+
+Capturas de la verificación funcional, en escritorio y móvil y en ambos temas.
+El botón de tema que aparece en las capturas pertenece al arnés temporal de
+pruebas, no al módulo; el tema global lo coordina el líder.
+
+| Vista | Captura |
+| --- | --- |
+| Login escritorio, tema claro | ![Login escritorio claro](docs/evidencias/01-login-escritorio-claro.png) |
+| Perfil escritorio, tema claro | ![Perfil escritorio claro](docs/evidencias/02-perfil-escritorio-claro.png) |
+| Perfil escritorio, tema oscuro | ![Perfil escritorio oscuro](docs/evidencias/03-perfil-escritorio-oscuro.png) |
+| Perfil móvil, tema claro | ![Perfil móvil claro](docs/evidencias/04-perfil-movil-claro.png) |
+| Perfil móvil, tema oscuro | ![Perfil móvil oscuro](docs/evidencias/05-perfil-movil-oscuro.png) |
+| Login móvil, tema claro | ![Login móvil claro](docs/evidencias/06-login-movil-claro.png) |
+| Login móvil, tema oscuro | ![Login móvil oscuro](docs/evidencias/07-login-movil-oscuro.png) |
