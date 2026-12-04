@@ -9,6 +9,8 @@
   "tags": [
     { "name": "Salud" },
     { "name": "Autenticación" },
+    { "name": "Perfil" },
+    { "name": "Categorías" },
     {
       "name": "Transacciones",
       "description": "CRUD de transacciones (ingresos y gastos) del usuario autenticado, con filtros combinados, búsqueda por descripción y paginación."
@@ -157,6 +159,110 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/v1/users/me": {
+      "get": {
+        "tags": ["Perfil"],
+        "summary": "Consultar el perfil propio",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/UserProfile" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "El perfil ya no existe" }
+        }
+      },
+      "patch": {
+        "tags": ["Perfil"],
+        "summary": "Actualizar nombre, moneda o presupuesto base",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UserUpdate" } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/UserProfile" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "El perfil ya no existe" },
+          "409": { "description": "La moneda ya está asociada con importes o hay un cambio simultáneo" },
+          "422": { "description": "Datos inválidos" }
+        }
+      },
+      "delete": {
+        "tags": ["Perfil"],
+        "summary": "Eliminar la cuenta propia y sus datos",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Cuenta eliminada" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "El perfil ya no existe" },
+          "409": { "description": "La cuenta cambió durante la eliminación" }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "tags": ["Categorías"],
+        "summary": "Listar las categorías propias",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Categorías ordenadas por nombre",
+            "content": { "application/json": { "schema": {
+              "type": "object", "required": ["data"],
+              "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Category" } } }
+            } } }
+          },
+          "401": { "description": "Sesión inválida o ausente" }
+        }
+      },
+      "post": {
+        "tags": ["Categorías"],
+        "summary": "Crear una categoría propia",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryInput" } } } },
+        "responses": {
+          "201": { "$ref": "#/components/responses/Category" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "409": { "description": "Ya existe una categoría propia con ese nombre" },
+          "422": { "description": "Datos inválidos" }
+        }
+      }
+    },
+    "/api/v1/categories/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "get": {
+        "tags": ["Categorías"],
+        "summary": "Consultar una categoría propia",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Category" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "Categoría inexistente o ajena" },
+          "422": { "description": "Identificador inválido" }
+        }
+      },
+      "patch": {
+        "tags": ["Categorías"],
+        "summary": "Renombrar una categoría propia",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CategoryInput" } } } },
+        "responses": {
+          "200": { "$ref": "#/components/responses/Category" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "Categoría inexistente o ajena" },
+          "409": { "description": "Ya existe una categoría propia con ese nombre" },
+          "422": { "description": "Datos inválidos" }
+        }
+      },
+      "delete": {
+        "tags": ["Categorías"],
+        "summary": "Eliminar una categoría propia sin vínculos",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "204": { "description": "Categoría eliminada" },
+          "401": { "description": "Sesión inválida o ausente" },
+          "404": { "description": "Categoría inexistente o ajena" },
+          "409": { "description": "Categoría vinculada con transacciones o presupuestos" },
+          "422": { "description": "Identificador inválido" }
         }
       }
     },
@@ -438,7 +544,44 @@
         "bearerFormat": "JWT"
       }
     },
+    "responses": {
+      "UserProfile": {
+        "description": "Perfil público de la cuenta autenticada",
+        "content": { "application/json": { "schema": {
+          "type": "object", "required": ["data"],
+          "properties": { "data": { "$ref": "#/components/schemas/User" } }
+        } } }
+      },
+      "Category": {
+        "description": "Categoría propia",
+        "content": { "application/json": { "schema": {
+          "type": "object", "required": ["data"],
+          "properties": { "data": { "$ref": "#/components/schemas/Category" } }
+        } } }
+      }
+    },
     "schemas": {
+      "UserUpdate": {
+        "type": "object", "minProperties": 1, "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+          "currency": { "type": "string", "pattern": "^[A-Za-z]{3}$", "example": "COP" },
+          "baseBudget": { "type": "string", "nullable": true, "example": "250000.50" }
+        }
+      },
+      "CategoryInput": {
+        "type": "object", "required": ["name"], "additionalProperties": false,
+        "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Mercado" } }
+      },
+      "Category": {
+        "type": "object", "required": ["id", "name", "createdAt", "updatedAt"],
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "TransactionType": {
         "type": "string",
         "enum": ["INCOME", "EXPENSE"]

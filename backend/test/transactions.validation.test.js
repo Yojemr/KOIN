@@ -130,6 +130,7 @@ test('validación para crear transacciones', async (t) => {
     ['descripción demasiado larga', { description: 'x'.repeat(301) }],
     ['descripción con salto de línea', { description: 'linea\nnueva' }],
     ['fecha inválida', { date: '2026-02-30' }],
+    ['día inexistente en año no bisiesto', { date: '2026-02-29' }],
     ['fecha con hora', { date: '2026-12-03T10:00:00Z' }],
     ['categoría inválida', { categoryId: 'no-es-uuid' }],
   ];
@@ -244,6 +245,7 @@ test('validación para actualizar transacciones', async (t) => {
     ['descripción vacía', { description: '' }],
     ['descripción larga', { description: 'x'.repeat(301) }],
     ['fecha inválida', { date: '2026-13-01' }],
+    ['día inexistente en noviembre', { date: '2026-11-31' }],
     ['fecha nula', { date: null }],
     ['categoría inválida', { categoryId: 'abc' }],
     ['categoría nula', { categoryId: null }],
@@ -331,6 +333,7 @@ test('validación de filtros de transacciones', async (t) => {
 
   const invalidFilterCases = [
     ['fecha inicial inválida', { from: '2026-02-30' }, 'from'],
+    ['fecha final inexistente', { to: '2026-11-31' }, 'to'],
     ['fecha final inválida', { to: 'ayer' }, 'to'],
     ['rango invertido', { from: '2026-12-31', to: '2026-12-01' }, 'from'],
     ['tipo inválido', { type: 'TRANSFER' }, 'type'],

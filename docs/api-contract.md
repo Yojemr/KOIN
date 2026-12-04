@@ -24,6 +24,13 @@ Los routers de los módulos se montan desde `backend/src/api.js` y se pasan a `c
 - La moneda se guarda en el perfil como un código ISO 4217 de tres letras. Las transacciones y los presupuestos usan la moneda base de su propietario. Cambiarla después de registrar importes requiere un proceso explícito de conversión. La actualización ordinaria del perfil devuelve `409` si ese cambio alteraría el significado de valores existentes.
 - El consumo mensual de un presupuesto suma los egresos de su categoría durante el mes. Se considera excedido cuando el consumo es mayor que el límite. El balance mensual se calcula como ingresos menos egresos.
 
+Las respuestas de perfil y categoría devuelven el recurso bajo `data`. El
+listado de categorías devuelve `data` como arreglo. Crear y editar una
+categoría recibe `name`, con hasta 100 caracteres. Actualizar el perfil admite
+`name`, `currency` y `baseBudget`; los demás campos se rechazan. Las
+eliminaciones exitosas devuelven `204`. La eliminación de una cuenta elimina sus
+propios movimientos, presupuestos y categorías en la misma transacción.
+
 Ejemplo de creación de un movimiento ficticio.
 
 ```json

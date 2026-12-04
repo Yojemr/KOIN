@@ -15,6 +15,11 @@ test('infraestructura HTTP de KOIN', async (t) => {
   };
   const routes = express.Router();
   routes.post('/fixture', (request, response) => response.json(request.body));
+  routes.get('/fixture/error', () => {
+    throw Object.assign(new Error('Descripción ficticia y valor de prueba'), {
+      meta: { amount: '125.75' },
+    });
+  });
   const app = createApp({ prisma, allowedOrigins: [origin], routes });
   const server = app.listen(0, '127.0.0.1');
   t.after(() => new Promise((resolve, reject) => {
@@ -91,10 +96,25 @@ test('infraestructura HTTP de KOIN', async (t) => {
       '/api/v1',
       '/api/v1/auth/login',
       '/api/v1/auth/register',
+      '/api/v1/categories',
+      '/api/v1/categories/{id}',
       '/api/v1/transactions',
       '/api/v1/transactions/{id}',
+      '/api/v1/users/me',
       '/health',
     ]);
     assert.equal(document.components.securitySchemes.bearerAuth.scheme, 'bearer');
+  });
+
+  await t.test('los fallos de base de datos mantienen diagnósticos privados', async (t) => {
+    const logged = t.mock.method(console, 'error', () => {});
+    const response = await fetch(`${base}/api/v1/fixture/error`);
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), {
+      error: { code: 'INTERNAL_ERROR', message: 'Ocurrió un error interno.' },
+    });
+    assert.deepEqual(logged.mock.calls.map(({ arguments: args }) => args), [
+      ['Error inesperado en la API de KOIN.'],
+    ]);
   });
 });

@@ -139,6 +139,63 @@ test('API de transacciones (integración)', {
     assert.ok(response.body.error.message.length > 0);
   }
 
+  await t.test('categorías respetan los UUID, la propiedad y las restricciones de PostgreSQL', async () => {
+    const owner = await createAccount('categoria');
+    const other = await createAccount('otra-categoria');
+    const own = { token: owner.token };
+    const create = (token) => call('POST', '/api/v1/categories', { token, body: { name: 'Mercado' } });
+    const created = await create(owner.token);
+    assert.equal(created.status, 201);
+    const { id } = created.body.data;
+    const categoryUrl = `/api/v1/categories/${id}`;
+    assert.equal(created.headers.get('location'), categoryUrl);
+    assert.equal((await create(other.token)).status, 201);
+    assertError(await create(owner.token), 409, 'CONFLICT');
+    assertError(await call('GET', '/api/v1/categories', {}), 401, 'AUTH_REQUIRED');
+    assertError(await call('GET', '/api/v1/categories/invalido', own), 422, 'VALIDATION_ERROR');
+    assertError(await call('GET', categoryUrl, { token: other.token }), 404, 'NOT_FOUND');
+    assertError(await call('PATCH', categoryUrl, { token: other.token, body: { name: 'Otro' } }), 404, 'NOT_FOUND');
+    assertError(await call('DELETE', categoryUrl, { token: other.token }), 404, 'NOT_FOUND');
+
+    const updated = await call('PATCH', categoryUrl, { ...own, body: { name: 'Alimentos' } });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.data.name, 'Alimentos');
+    assert.deepEqual((await call('GET', '/api/v1/categories', own)).body.data.map((row) => row.id), [id]);
+    await createTransaction(owner, { id });
+    assertError(await call('DELETE', categoryUrl, own), 409, 'CONFLICT');
+  });
+
+  await t.test('perfil propio protege los importes y elimina sus relaciones de forma transaccional', async () => {
+    const owner = await createAccount('perfil');
+    const other = await createAccount('otro-perfil');
+    const own = { token: owner.token };
+    const path = '/api/v1/users/me';
+    const profile = await call('GET', path, own);
+    assert.equal(profile.status, 200);
+    assert.equal(profile.body.data.id, owner.user.id);
+    assert.equal(profile.body.data.passwordHash, undefined);
+    assertError(await call('PATCH', path, { ...own, body: { userId: other.user.id } }), 422, 'VALIDATION_ERROR');
+    const changed = await call('PATCH', path, {
+      ...own, body: { name: 'Nombre de prueba', currency: 'usd', baseBudget: '100.1250' },
+    });
+    assert.equal(changed.status, 200);
+    assert.equal(changed.body.data.currency, 'USD');
+    assert.equal(changed.body.data.baseBudget, '100.125');
+    assertError(await call('PATCH', path, { ...own, body: { currency: 'COP' } }), 409, 'CONFLICT');
+
+    const category = await createCategory(owner, 'Prueba de perfil');
+    await createTransaction(owner, category);
+    await prisma.budget.create({
+      data: { userId: owner.user.id, categoryId: category.id, month: new Date('2026-12-01'), limit: '10' },
+    });
+    assert.equal((await call('DELETE', path, own)).status, 204);
+    assertError(await call('GET', path, own), 401, 'INVALID_TOKEN');
+    assert.equal(await prisma.transaction.count({ where: { userId: owner.user.id } }), 0);
+    assert.equal(await prisma.budget.count({ where: { userId: owner.user.id } }), 0);
+    assert.equal(await prisma.category.count({ where: { userId: owner.user.id } }), 0);
+    assert.equal((await call('GET', path, { token: other.token })).body.data.id, other.user.id);
+  });
+
   await t.test('protege todas las rutas de transacciones', async (t) => {
     const account = await createAccount('auth');
 

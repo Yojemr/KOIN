@@ -40,6 +40,16 @@ function expectValidationError(run, field) {
   );
 }
 
+test('scrypt procesa completa una contraseña multibyte admitida en registro y login', async () => {
+  const password = `${'á'.repeat(48)}1!`;
+  assert.ok(Buffer.byteLength(password, 'utf8') > 72);
+  assert.equal(validateRegister(validRegistration({ password })).password, password);
+  assert.equal(validateLogin({ email: 'persona@example.test', password }).password, password);
+  const hash = await hashPassword(password);
+  assert.equal(await verifyPassword(password, hash), true);
+  assert.equal(await verifyPassword(password.slice(0, -1), hash), false);
+});
+
 test('validación del registro de usuarios', async (t) => {
   await t.test('acepta un registro completo', () => {
     const result = validateRegister(validRegistration({ baseBudget: '1500000.5000' }));
