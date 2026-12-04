@@ -18,7 +18,7 @@ Proyecto desarrollado como parte del Taller 4 del programa de Análisis y Desarr
 
 | Servicio | Plataforma | Acceso |
 | --- | --- | --- |
-| API REST de desarrollo | Render | [KOIN API](https://koin-api-dev.onrender.com/) |
+| API REST de desarrollo | Render | [KOIN API](https://koin-api-dev.onrender.com/api/v1) |
 | Documentación interactiva | Swagger | [Swagger UI](https://koin-api-dev.onrender.com/docs/) |
 | Especificación de la API | OpenAPI | [OpenAPI JSON](https://koin-api-dev.onrender.com/openapi.json) |
 | Estado del servicio | Render | [Health Check](https://koin-api-dev.onrender.com/health) |
@@ -306,7 +306,7 @@ El cliente HTTP común se encuentra en `frontend/src/shared/api/client.js`.
 | `PORT` | Puerto de la API. Por defecto, `3000`. |
 | `NODE_ENV` | Entorno de ejecución. |
 | `CORS_ORIGINS` | Lista de orígenes autorizados, separados por comas. |
-| `TEST_DATABASE_URL` | Conexión a una base exclusiva para pruebas de integración. |
+| `TEST_DATABASE_URL` | Conexión local a una base exclusiva de pruebas, con un nombre terminado en `_test`. |
 
 En desarrollo local se admiten por defecto los orígenes `http://localhost:5173` y `http://127.0.0.1:5173` cuando no se configura `CORS_ORIGINS` y `NODE_ENV` no es `production`.
 
@@ -368,9 +368,7 @@ pnpm db:generate
 pnpm test
 ```
 
-Para ejecutar las pruebas de integración se debe configurar `TEST_DATABASE_URL` con una base de datos independiente, destinada exclusivamente a pruebas.
-
-**Advertencia:** las pruebas de integración aplican migraciones y eliminan registros de las tablas de prueba. Nunca deben ejecutarse contra las bases compartidas de desarrollo o producción. Verifica también que `DIRECT_URL` no apunte a otro entorno durante la ejecución de las migraciones de prueba.
+Las pruebas de integración aplican migraciones y vacían las tablas de KOIN en la base de pruebas. Configura `TEST_DATABASE_URL` con una URL de PostgreSQL local sin parámetros de conexión y un nombre exclusivo terminado en `_test`, por ejemplo `postgresql://koin_user:your_password@127.0.0.1:5432/koin_test`. El nombre debe ser distinto al de las bases configuradas en `DATABASE_URL` y `DIRECT_URL`. Las migraciones de prueba usan únicamente `TEST_DATABASE_URL`.
 
 Sin `TEST_DATABASE_URL`, las pruebas de integración se omiten y el resto de la suite se ejecuta con normalidad.
 
