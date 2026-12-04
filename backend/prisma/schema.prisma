@@ -8,3 +8,56 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  email        String        @unique
+  name         String
+  passwordHash String        @map("password_hash")
+  currency     String        @default("COP")
+  baseBudget   Decimal?      @map("base_budget") @db.Decimal(14, 2)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  categories   Category[]
+  transactions Transaction[]
+
+  @@map("users")
+}
+
+model Category {
+  id           Int           @id @default(autoincrement())
+  userId       Int           @map("user_id")
+  name         String
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+
+  // Permite la FK compuesta de transactions: una transacción solo puede
+  // apuntar a una categoría del MISMO usuario (integridad a nivel de BD).
+  @@unique([id, userId])
+  @@unique([userId, name])
+  @@map("categories")
+}
+
+model Transaction {
+  id          Int             @id @default(autoincrement())
+  userId      Int             @map("user_id")
+  categoryId  Int             @map("category_id")
+  type        TransactionType
+  amount      Decimal         @db.Decimal(14, 2)
+  description String
+  date        DateTime
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category        @relation(fields: [categoryId, userId], references: [id, userId], onDelete: NoAction)
+
+  @@index([userId, date])
+  @@map("transactions")
+}
