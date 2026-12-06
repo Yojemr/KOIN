@@ -6,7 +6,7 @@ import { createApp } from '../src/app.js';
 import { createApiRouter } from '../src/api.js';
 import { HttpError } from '../src/http-errors.js';
 import { createToken } from '../src/modules/auth/auth.service.js';
-import { listBudgets } from '../src/modules/budgets/budgets.service.js';
+import { createBudget, listBudgets } from '../src/modules/budgets/budgets.service.js';
 import { validateBudgetMonth, validateCreateBudget } from '../src/modules/budgets/budgets.validation.js';
 import { getDashboard } from '../src/modules/dashboard/dashboard.service.js';
 
@@ -57,6 +57,41 @@ test('presupuestos calcula consumo y saldo con decimales exactos', async () => {
   assert.equal(result.data[0].consumed, '100.0001');
   assert.equal(result.data[0].remaining, '-0.0001');
   assert.equal(result.data[0].overLimit, true);
+});
+
+test('crear un presupuesto devuelve los gastos existentes de su categoría y mes', async () => {
+  const month = new Date('2026-12-01T00:00:00.000Z');
+  const categoryId = randomUUID();
+  const prisma = {
+    category: { findFirst: async () => ({ id: categoryId }) },
+    budget: {
+      create: async ({ data }) => ({
+        ...data,
+        id: 'budget-1',
+        category: { id: categoryId, name: 'Casa' },
+        createdAt: month,
+        updatedAt: month,
+      }),
+    },
+    transaction: {
+      groupBy: async ({ where }) => {
+        assert.deepEqual(where, {
+          userId: 'user-1',
+          categoryId: { in: [categoryId] },
+          type: 'EXPENSE',
+          date: { gte: month, lte: new Date('2026-12-31T00:00:00.000Z') },
+        });
+        return [{ categoryId, _sum: { amount: '150.0001' } }];
+      },
+    },
+  };
+
+  const budget = await createBudget(prisma, 'user-1', {
+    categoryId, month: { date: month }, amountLimit: '100',
+  });
+  assert.equal(budget.consumed, '150.0001');
+  assert.equal(budget.remaining, '-50.0001');
+  assert.equal(budget.overLimit, true);
 });
 
 test('dashboard suma ingresos y gastos sin perder precisión', async () => {

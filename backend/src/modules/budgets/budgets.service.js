@@ -24,7 +24,7 @@ function decimal(value) {
   const fraction = (absolute % 10000n).toString().padStart(4, '0').replace(/0+$/, '');
   return `${negative ? '-' : ''}${absolute / 10000n}${fraction ? `.${fraction}` : ''}`;
 }
-function serialize(budget, consumed = 0n) {
+function serialize(budget, consumed) {
   const limit = units(budget.limit);
   const overLimit = consumed > limit;
   return {
@@ -79,11 +79,12 @@ export async function createBudget(prisma, userId, input) {
   try {
     const category = await prisma.category.findFirst({ where: { id: input.categoryId, userId }, select: { id: true } });
     if (!category) throw missingCategory();
+    const consumption = await consumptionByCategory(prisma, userId, input.month.date, [input.categoryId]);
     const budget = await prisma.budget.create({
       data: { userId, categoryId: input.categoryId, month: input.month.date, limit: input.amountLimit },
       select: SELECT,
     });
-    return serialize(budget);
+    return serialize(budget, consumption.get(budget.categoryId) ?? 0n);
   } catch (error) { throw mapError(error); }
 }
 export async function updateBudget(prisma, userId, id, changes) {

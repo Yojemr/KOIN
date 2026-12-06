@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { financeService, formatExpenseMoney, formatIncomeMoney, formatMoney } from '../../shared/api/finance.service.js';
+import { amountToUnits, financeService, formatExpenseMoney, formatIncomeMoney, formatMoney, unitsToAmount } from '../../shared/api/finance.service.js';
 import {
   CategoryEmoji,
   IconArrowDownLeft,
@@ -94,22 +94,20 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
   const hasActiveFilters = Boolean(filters.q || filters.from || filters.to || filters.type || filters.categoryId);
   const searchOpen = showSearch || Boolean(filters.q);
   const visibleSummary = useMemo(() => {
-    let income = 0;
-    let expense = 0;
+    let income = 0n;
+    let expense = 0n;
     const uniqueDays = new Set();
     for (const row of result.data ?? []) {
-      const val = Number(row.amount || 0);
+      const val = amountToUnits(row.amount);
       if (row.type === 'INCOME') income += val;
       else expense += val;
       if (row.date) uniqueDays.add(row.date);
     }
-    const daySpan = Math.max(1, uniqueDays.size);
-    const dailyAvg = (income - expense) / daySpan;
     return {
-      income: String(income),
-      expense: String(expense),
-      dailyAvg: String(dailyAvg),
-      net: String(income - expense),
+      income: unitsToAmount(income),
+      expense: unitsToAmount(expense),
+      dayCount: Math.max(1, uniqueDays.size),
+      net: unitsToAmount(income - expense),
     };
   }, [result.data]);
   const groupedTransactions = useMemo(() => {
@@ -315,7 +313,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
         </article>
         <article className="metric-tile">
           <span>Prom diario</span>
-          <strong className="num">{loading ? '…' : formatMoney(visibleSummary.dailyAvg, currency)}</strong>
+          <strong className="num">{loading ? '…' : formatMoney(visibleSummary.net, currency, visibleSummary.dayCount)}</strong>
         </article>
         <article className="metric-tile">
           <span>Total</span>

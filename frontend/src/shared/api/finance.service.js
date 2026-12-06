@@ -20,22 +20,33 @@ function createFinanceService(request = requestFinance) {
   };
 }
 export const financeService = createFinanceService();
-export function formatMoney(value, currency = 'COP') {
+export function amountToUnits(value) {
   const raw = String(value ?? '0').trim();
-  const negative = raw.startsWith('-');
-  const [wholeText = '0', fractionText = ''] = (negative ? raw.slice(1) : raw).split('.');
+  const [whole, fraction = ''] = raw.replace(/^[+-]/, '').split('.');
+  const units = BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4));
+  return raw.startsWith('-') ? -units : units;
+}
+export function unitsToAmount(units) {
+  const absolute = units < 0n ? -units : units;
+  const fraction = (absolute % 10000n).toString().padStart(4, '0').replace(/0+$/, '');
+  return `${units < 0n ? '-' : ''}${absolute / 10000n}${fraction ? `.${fraction}` : ''}`;
+}
+export function formatMoney(value, currency = 'COP', divisor = 1) {
+  const raw = String(value ?? '0').trim();
+  const units = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw) ? amountToUnits(raw) : 0n;
+  const negative = units < 0n;
   const code = /^[A-Za-z]{3}$/.test(currency) ? currency.toUpperCase() : 'XXX';
   let formatter;
   try { formatter = new Intl.NumberFormat('es-CO', { style: 'currency', currency: code }); }
   catch { formatter = new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'XXX' }); }
   const digits = formatter.resolvedOptions().maximumFractionDigits;
-  const padded = BigInt((fractionText + '0000').slice(0, 4));
-  const precision = 10n ** BigInt(4 - digits);
-  const rounded = (BigInt(wholeText || '0') * 10000n + padded + precision / 2n) / precision;
   const scale = 10n ** BigInt(digits);
+  const denominator = 10000n * BigInt(divisor);
+  const absolute = negative ? -units : units;
+  const rounded = (absolute * scale + denominator / 2n) / denominator;
   const whole = rounded / scale;
   const fraction = (rounded % scale).toString().padStart(digits, '0');
-  const partsValue = negative ? (whole === 0n ? -0 : -whole) : whole;
+  const partsValue = negative && rounded > 0n ? (whole === 0n ? -0 : -whole) : whole;
   return formatter.formatToParts(partsValue).map((part) => part.type === 'fraction' ? fraction : part.value).join('');
 }
 export function formatExpenseMoney(value, currency = 'COP') {
@@ -47,17 +58,12 @@ export function formatIncomeMoney(value, currency = 'COP') {
   return '+' + formatMoney(amount, currency);
 }
 export function isPositiveAmount(value) {
-  const [whole = '0', fraction = ''] = String(value ?? '0').replace(/^-/, '').split('.');
-  return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4)) > 0n;
+  return amountToUnits(value) > 0n;
 }
 export function percentageOf(value, total) {
-  const toUnits = (amount) => {
-    const [whole = '0', fraction = ''] = String(amount ?? '0').replace(/^-/, '').split('.');
-    return BigInt(whole || '0') * 10000n + BigInt((fraction + '0000').slice(0, 4));
-  };
-  const denominator = toUnits(total);
+  const denominator = amountToUnits(total);
   if (denominator === 0n) return 0;
-  const basisPoints = (toUnits(value) * 10000n) / denominator;
+  const basisPoints = (amountToUnits(value) * 10000n) / denominator;
   return Number(basisPoints > 10000n ? 10000n : basisPoints) / 100;
 }
 export function currentMonth() {

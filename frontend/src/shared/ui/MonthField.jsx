@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { AnchoredPopover } from './AnchoredPopover.jsx';
 const MONTH_LABELS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 const MONTH_SHORT = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
-export function MonthField({ label = 'Mes', value, onChange, required = false }) {
+export function MonthField({ label = 'Mes', value, onChange, required = false, placement = 'overlay' }) {
   const anchorRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [year, setYear] = useState(() => Number(value?.slice(0, 4)) || new Date().getFullYear());
@@ -16,6 +16,7 @@ export function MonthField({ label = 'Mes', value, onChange, required = false })
         ref={anchorRef}
         type="button"
         className="date-field__trigger"
+        aria-label={`${label}, ${currentValue}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-required={required || undefined}
@@ -33,7 +34,7 @@ export function MonthField({ label = 'Mes', value, onChange, required = false })
         anchorRef={anchorRef}
         className="themed-popover month-popover"
         minWidth={300}
-        placement="overlay"
+        placement={placement}
         boundarySelector=".budget-inspector"
         onOutsidePointer={close}
       >

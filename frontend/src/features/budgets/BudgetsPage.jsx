@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { currentMonth, financeService, formatExpenseMoney, formatMoney, percentageOf } from '../../shared/api/finance.service.js';
+import { amountToUnits, currentMonth, financeService, formatExpenseMoney, formatMoney, percentageOf, unitsToAmount } from '../../shared/api/finance.service.js';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog.jsx';
 import { CategoryEmoji, IconClose, IconPlus, IconTrash } from '../../shared/ui/Icons.jsx';
 import { ModalPortal } from '../../shared/ui/ModalPortal.jsx';
 import { SelectField } from '../../shared/ui/SelectField.jsx';
 import { MonthField } from '../../shared/ui/MonthField.jsx';
 export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
-  const [month] = useState(currentMonth);
+  const [month, setMonth] = useState(currentMonth);
   const [items, setItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState({ categoryId: '', month: currentMonth(), amountLimit: '' });
@@ -18,44 +18,54 @@ export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const modalOriginRef = useRef(null);
+  const latestRequest = useRef(0);
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
+    setError('');
     try {
       const [budgets, categoryList] = await Promise.all([
         financeService.budgets(token, month),
         financeService.categories(token),
       ]);
+      if (request !== latestRequest.current) return;
       setItems(budgets);
       setCategories(categoryList);
-      setError('');
     } catch (caught) {
+      if (request !== latestRequest.current) return;
+      setItems([]);
       setError(caught.message || 'No pudimos cargar los presupuestos.');
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [token, month, refreshKey]);
   useEffect(() => {
     load();
+    return () => { latestRequest.current += 1; };
   }, [load]);
+  const changeMonth = (selectedMonth) => {
+    if (selectedMonth === month) return;
+    latestRequest.current += 1;
+    setLoading(true);
+    setError('');
+    setMonth(selectedMonth);
+  };
   const overview = useMemo(() => {
-    let totalLimit = 0;
-    let totalConsumed = 0;
+    let totalLimit = 0n;
+    let totalConsumed = 0n;
     let overCount = 0;
     let warnCount = 0;
     for (const item of items) {
-      const limit = Number(item.amountLimit || 0);
-      const consumed = Number(item.consumed || 0);
-      totalLimit += limit;
-      totalConsumed += consumed;
-      const pct = limit > 0 ? (consumed / limit) * 100 : 0;
+      totalLimit += amountToUnits(item.amountLimit);
+      totalConsumed += amountToUnits(item.consumed);
       if (item.overLimit) overCount += 1;
-      else if (pct >= 80) warnCount += 1;
+      else if (percentageOf(item.consumed, item.amountLimit) >= 80) warnCount += 1;
     }
     return {
-      totalLimit: String(totalLimit),
-      totalConsumed: String(totalConsumed),
-      remaining: String(totalLimit - totalConsumed),
-      percent: percentageOf(String(totalConsumed), String(totalLimit)),
+      totalLimit: unitsToAmount(totalLimit),
+      totalConsumed: unitsToAmount(totalConsumed),
+      remaining: unitsToAmount(totalConsumed > totalLimit ? totalConsumed - totalLimit : totalLimit - totalConsumed),
+      overLimit: totalConsumed > totalLimit,
       overCount,
       warnCount,
     };
@@ -79,10 +89,12 @@ export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
     setBusy(true);
     setModalError('');
     try {
-      if (editing) await financeService.updateBudget(token, editing.id, form);
-      else await financeService.createBudget(token, form);
+      const budget = editing
+        ? await financeService.updateBudget(token, editing.id, form)
+        : await financeService.createBudget(token, form);
       setOpen(false);
-      await load();
+      if (budget.month === month) await load();
+      else changeMonth(budget.month);
     } catch (caught) {
       setModalError(caught.message || 'No pudimos guardar el presupuesto.');
     } finally {
@@ -105,15 +117,13 @@ export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
     }
   };
   const selectedCategory = categories.find((cat) => cat.id === form.categoryId) ?? null;
-  const previewLimit =
-    form.amountLimit !== '' && Number.isFinite(Number(form.amountLimit))
-      ? formatMoney(form.amountLimit, currency)
-      : formatMoney('0', currency);
+  const previewLimit = formatMoney(form.amountLimit, currency);
   return (
     <section className="finance-page wide-page budgets-page">
       <header className="minimal-page-header">
         <h1>Presupuestos</h1>
         <div className="header-tool-cluster">
+          <MonthField label="Mes de consulta" value={month} onChange={changeMonth} placement="auto" />
           <button
             type="button"
             className="fab-circle-btn"
@@ -145,9 +155,9 @@ export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
             <strong className="num">{formatMoney(overview.totalLimit, currency)}</strong>
           </article>
           <article className="metric-tile">
-            <span>{Number(overview.remaining) < 0 ? 'Exceso' : 'Disponible'}</span>
-            <strong className={`num ${Number(overview.remaining) < 0 ? 'text-danger' : ''}`}>
-              {formatMoney(overview.remaining, currency).replace('-', '')}
+            <span>{overview.overLimit ? 'Exceso' : 'Disponible'}</span>
+            <strong className={`num ${overview.overLimit ? 'text-danger' : ''}`}>
+              {formatMoney(overview.remaining, currency)}
             </strong>
           </article>
           <article className="metric-tile">
@@ -237,6 +247,9 @@ export default function BudgetsPage({ token, currency, refreshKey = 0 }) {
         <div className="empty-copy" style={{ marginTop: '16px' }}>
           Primero crea una categoría en la sección Categorías para poder definir límites mensuales.
         </div>
+      )}
+      {!loading && !error && !items.length && categories.length > 0 && (
+        <p className="empty-copy">No hay presupuestos para este mes.</p>
       )}
       {open && (
         <ModalPortal originElement={modalOriginRef.current} onClose={() => setOpen(false)} closeDisabled={busy}>
