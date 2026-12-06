@@ -1,33 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
 import { AuthLoading } from './components/AuthLoading.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { ProfilePage } from './pages/ProfilePage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
-
-/**
- * Flujo completo del módulo: inicio de sesión, registro y perfil.
- * Es la vista de entrada que el líder puede montar en la navegación.
- */
-export function AuthFlow({ initialView = 'login' }) {
+import { RecoverPage } from './pages/RecoverPage.jsx';
+export function AuthFlow({ initialView = 'login', onBack }) {
   const { status } = useAuth();
   const [view, setView] = useState(initialView);
-
-  useEffect(() => {
-    if (status === 'anonymous') setView('login');
-  }, [status]);
-
   if (status === 'loading') {
     return <AuthLoading />;
   }
-
   if (status === 'authenticated') {
-    return <ProfilePage />;
+    return <ProfilePage onBack={onBack} />;
   }
-
   if (view === 'register') {
-    return <RegisterPage onShowLogin={() => setView('login')} />;
+    return <RegisterPage onShowLogin={() => setView('login')} onBack={onBack} />;
   }
-
-  return <LoginPage onShowRegister={() => setView('register')} />;
+  if (view === 'recover') return <RecoverPage onBack={onBack} onShowLogin={() => setView('login')} />;
+  return <LoginPage onShowRegister={() => setView('register')} onRecover={() => setView('recover')} onBack={onBack} />;
 }

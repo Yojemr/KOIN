@@ -14,7 +14,9 @@
     {
       "name": "Transacciones",
       "description": "CRUD de transacciones (ingresos y gastos) del usuario autenticado, con filtros combinados, búsqueda por descripción y paginación."
-    }
+    },
+    { "name": "Presupuestos", "description": "Límites mensuales por categoría y consumo real de gastos." },
+    { "name": "Dashboard", "description": "Resumen financiero del mes del usuario autenticado." }
   ],
   "paths": {
     "/health": {
@@ -264,6 +266,41 @@
           "409": { "description": "Categoría vinculada con transacciones o presupuestos" },
           "422": { "description": "Identificador inválido" }
         }
+      }
+    },
+    "/api/v1/budgets": {
+      "get": {
+        "tags": ["Presupuestos"], "summary": "Listar presupuestos propios", "security": [{ "bearerAuth": [] }],
+        "parameters": [{ "name": "month", "in": "query", "description": "Filtra por mes YYYY-MM.", "schema": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" } }],
+        "responses": { "200": { "description": "Presupuestos con consumo del mes", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BudgetList" } } } }, "401": { "description": "Sesión inválida o ausente" }, "422": { "description": "Mes inválido" } }
+      },
+      "post": {
+        "tags": ["Presupuestos"], "summary": "Crear presupuesto mensual", "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BudgetInput" } } } },
+        "responses": { "201": { "description": "Presupuesto creado", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Budget" } } } } } }, "401": { "description": "Sesión inválida o ausente" }, "409": { "description": "Ya existe un límite para esa categoría y mes" }, "422": { "description": "Datos inválidos o categoría ajena" } }
+      }
+    },
+    "/api/v1/budgets/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "get": { "tags": ["Presupuestos"], "summary": "Consultar presupuesto propio", "security": [{ "bearerAuth": [] }], "responses": { "200": { "description": "Presupuesto con consumo", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Budget" } } } } } }, "401": { "description": "Sesión inválida o ausente" }, "404": { "description": "Presupuesto inexistente o ajeno" } } },
+      "patch": { "tags": ["Presupuestos"], "summary": "Actualizar presupuesto", "security": [{ "bearerAuth": [] }], "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/BudgetUpdate" } } } }, "responses": { "200": { "description": "Presupuesto actualizado", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Budget" } } } } } }, "401": { "description": "Sesión inválida o ausente" }, "404": { "description": "Presupuesto inexistente o ajeno" }, "409": { "description": "Ya existe un límite para esa categoría y mes" }, "422": { "description": "Datos inválidos" } } },
+      "delete": { "tags": ["Presupuestos"], "summary": "Eliminar presupuesto", "security": [{ "bearerAuth": [] }], "responses": { "204": { "description": "Presupuesto eliminado" }, "401": { "description": "Sesión inválida o ausente" }, "404": { "description": "Presupuesto inexistente o ajeno" } } }
+    },
+    "/api/v1/dashboard": {
+      "get": { "tags": ["Dashboard"], "summary": "Consultar resumen mensual", "security": [{ "bearerAuth": [] }], "parameters": [{ "name": "month", "in": "query", "description": "Mes YYYY-MM. Por defecto, el mes actual.", "schema": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" } }], "responses": { "200": { "description": "Ingresos, gastos, balance, categorías y presupuestos", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Dashboard" } } } }, "401": { "description": "Sesión inválida o ausente" }, "422": { "description": "Mes inválido" } } }
+    },
+    "/api/v1/admin/users": {
+      "get": {
+        "tags": ["Administración"], "summary": "Listar usuarios", "security": [{ "bearerAuth": [] }],
+        "responses": { "200": { "description": "Usuarios y roles", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/AdminUser" } } } } } } }, "401": { "description": "Sesión inválida o ausente" }, "403": { "description": "Se requiere rol de administrador" } }
+      }
+    },
+    "/api/v1/admin/users/{id}/role": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } }],
+      "patch": {
+        "tags": ["Administración"], "summary": "Cambiar rol de usuario", "security": [{ "bearerAuth": [] }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["role"], "properties": { "role": { "type": "string", "enum": ["USER", "ADMIN"] } } } } } },
+        "responses": { "200": { "description": "Rol actualizado" }, "401": { "description": "Sesión inválida o ausente" }, "403": { "description": "Se requiere rol de administrador" }, "404": { "description": "Usuario inexistente" }, "409": { "description": "Debe permanecer al menos un administrador" }, "422": { "description": "Rol inválido" } }
       }
     },
     "/api/v1/transactions": {
@@ -569,6 +606,19 @@
           "baseBudget": { "type": "string", "nullable": true, "example": "250000.50" }
         }
       },
+      "BudgetInput": {
+        "type": "object", "required": ["categoryId", "month", "amountLimit"], "additionalProperties": false,
+        "properties": { "categoryId": { "type": "string", "format": "uuid" }, "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$", "example": "2026-12" }, "amountLimit": { "type": "string", "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,4})?$", "example": "450000.00" } }
+      },
+      "BudgetUpdate": { "type": "object", "minProperties": 1, "additionalProperties": false, "properties": { "categoryId": { "type": "string", "format": "uuid" }, "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" }, "amountLimit": { "type": "string", "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,4})?$" } } },
+      "Budget": {
+        "type": "object", "required": ["id", "category", "month", "amountLimit", "consumed", "remaining", "overLimit", "createdAt", "updatedAt"],
+        "properties": { "id": { "type": "string", "format": "uuid" }, "category": { "type": "object", "required": ["id", "name"], "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" } } }, "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$" }, "amountLimit": { "type": "string" }, "consumed": { "type": "string" }, "remaining": { "type": "string" }, "overLimit": { "type": "boolean" }, "createdAt": { "type": "string", "format": "date-time" }, "updatedAt": { "type": "string", "format": "date-time" } }
+      },
+      "BudgetList": { "type": "object", "required": ["data"], "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Budget" } } } },
+      "Dashboard": {
+        "type": "object", "required": ["data"], "properties": { "data": { "type": "object", "required": ["month", "income", "expense", "balance", "categories", "budgets"], "properties": { "month": { "type": "string", "example": "2026-12" }, "income": { "type": "string" }, "expense": { "type": "string" }, "balance": { "type": "string" }, "categories": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "income": { "type": "string" }, "expense": { "type": "string" } } } }, "budgets": { "type": "array", "items": { "$ref": "#/components/schemas/Budget" } } } } }
+      },
       "CategoryInput": {
         "type": "object", "required": ["name"], "additionalProperties": false,
         "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 100, "example": "Mercado" } }
@@ -723,12 +773,14 @@
           "id": { "type": "string", "format": "uuid" },
           "email": { "type": "string", "format": "email" },
           "name": { "type": "string" },
+          "role": { "type": "string", "enum": ["USER", "ADMIN"] },
           "currency": { "type": "string", "example": "COP" },
           "baseBudget": { "type": "string", "nullable": true },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
+      "AdminUser": { "type": "object", "required": ["id", "name", "email", "role", "currency", "createdAt"], "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "email": { "type": "string", "format": "email" }, "role": { "type": "string", "enum": ["USER", "ADMIN"] }, "currency": { "type": "string" }, "createdAt": { "type": "string", "format": "date-time" } } },
       "Error": {
         "type": "object",
         "required": ["error"],
