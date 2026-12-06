@@ -1,10 +1,5 @@
 import { useState } from 'react';
-import { InputAdornment, TextField } from '@mui/material';
-
-/**
- * Campo de contraseña con control para mostrarla u ocultarla.
- * No usa iconos para no añadir dependencias al proyecto.
- */
+import { IconEye } from '../../../shared/ui/Icons.jsx';
 export function PasswordField({
   id,
   label,
@@ -16,42 +11,40 @@ export function PasswordField({
   disabled = false,
   required = true,
   autoFocus = false,
+  shake = false,
+  shakeVariant = 'a',
 }) {
   const [visible, setVisible] = useState(false);
-
   return (
-    <TextField
-      id={id}
-      name={id}
-      label={label}
-      type={visible ? 'text' : 'password'}
-      value={value}
-      onChange={onChange}
-      autoComplete={autoComplete}
-      error={error}
-      helperText={helperText}
-      disabled={disabled}
-      required={required}
-      autoFocus={autoFocus}
-      fullWidth
-      slotProps={{
-        input: {
-          endAdornment: (
-            <InputAdornment position="end">
-              <button
-                type="button"
-                className="koin-auth__reveal"
-                onClick={() => setVisible((current) => !current)}
-                aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                aria-pressed={visible}
-                tabIndex={0}
-              >
-                {visible ? 'Ocultar' : 'Mostrar'}
-              </button>
-            </InputAdornment>
-          ),
-        },
-      }}
-    />
+    <div className={`field-control password-control ${error ? 'has-error' : ''} ${shake ? `field-shake-${shakeVariant}` : ''}`}>
+      <label htmlFor={id}>
+        <span>{label}</span>
+      </label>
+      <div className="password-input-wrap">
+        <input
+          id={id}
+          name={id}
+          type={visible ? 'text' : 'password'}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          disabled={disabled}
+          required={required}
+          autoFocus={autoFocus}
+          aria-invalid={error}
+          aria-describedby={helperText ? `${id}-hint` : undefined}
+        />
+        <button
+          type="button"
+          className="password-toggle"
+          onClick={() => setVisible((current) => !current)}
+          aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          aria-pressed={visible}
+        >
+          <IconEye open={visible} size={17} />
+        </button>
+      </div>
+      {helperText && <small id={`${id}-hint`}>{helperText}</small>}
+    </div>
   );
 }

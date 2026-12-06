@@ -1,0 +1,8 @@
+Unicode CLDR emoji annotation data (Spanish)
+
+Copyright © 1991-2026 Unicode, Inc.
+SPDX-License-Identifier: Unicode-3.0
+
+Source: https://github.com/unicode-org/cldr/blob/main/common/annotations/es.xml
+The original CLDR annotations are used to build the compact Spanish emoji search index.
+See https://www.unicode.org/policies/licensing_policy.html for the Unicode terms of use.

@@ -1,0 +1,290 @@
+.reactapp-auth {
+  color: var(--md-sys-color-on-background, #111827);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 16px;
+  line-height: 1.7;
+  --auth-bg: var(--md-sys-color-background,#fff);
+  --auth-ink: var(--md-sys-color-on-background,#111827);
+  --auth-muted: var(--md-sys-color-outline,#6b7280);
+  --auth-primary: var(--md-sys-color-primary,#7c22ce);
+  --auth-primary-container: var(--md-sys-color-primary-container,#f3e8ff);
+  --auth-surface: var(--md-sys-color-surface,#fff);
+  --auth-border: var(--md-sys-color-outline-variant,#e5e7eb);
+}
+.reactapp-auth .auth-container { background:var(--auth-bg);color:var(--auth-ink); }
+.reactapp-auth .auth__ambient { background:radial-gradient(circle,color-mix(in srgb,var(--auth-primary) 13%,transparent),transparent 70%); }
+.reactapp-auth .auth__close-btn { background:var(--md-sys-color-surface-container,#f4f4f5);color:var(--auth-muted); }
+.reactapp-auth .auth__close-btn:hover { background:var(--md-sys-color-surface-container-high,#e4e4e7);color:var(--auth-ink); }
+.reactapp-auth .auth-brand { display:inline-flex;align-items:center;gap:9px;margin-bottom:24px;color:var(--auth-ink);font-weight:700;font-size:1.1rem;text-decoration:none; }
+.reactapp-auth .auth-brand .brand-mark { width:30px;height:30px; }
+.reactapp-auth .auth__title { color:var(--auth-ink); }
+.reactapp-auth .auth__subtitle { color:var(--auth-muted); }
+.reactapp-auth .auth-form { width:100%;display:flex;flex-direction:column;gap:14px; }
+.reactapp-auth .field-control { width:100%;padding:11px 18px;border:1px solid var(--auth-border);border-radius:18px;background:var(--auth-surface);box-shadow:0 1px 2px color-mix(in srgb,var(--auth-ink) 5%,transparent);text-align:left; }
+.reactapp-auth .field-control:focus-within { box-shadow:0 0 0 4px color-mix(in srgb,var(--auth-primary) 20%,transparent); }
+.reactapp-auth .field-control>span,.reactapp-auth .field-control label { color:var(--auth-muted);font-size:.8rem; }
+.reactapp-auth .field-control input { background:transparent;color:var(--auth-ink); }
+.reactapp-auth .auth__input:focus-visible {
+  outline: 0;
+  outline-offset: 0;
+  box-shadow: none;
+}
+.reactapp-auth .password-input-wrap { background:transparent; }
+.reactapp-auth .auth-two-column { display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;gap:12px; }
+.reactapp-auth .base-budget-field { min-width:0; }
+.reactapp-auth .base-budget-field .field-control.has-error~.field-help { color:var(--danger); }
+.reactapp-auth .auth-submit,.reactapp-auth .btn-primary { background:linear-gradient(180deg,var(--auth-primary) 0%,color-mix(in srgb,var(--auth-primary) 85%,#000) 100%); }
+.reactapp-auth .auth-switch,.reactapp-auth .auth__footer-note { color:var(--auth-muted); }
+.reactapp-auth .auth-inline-link,.reactapp-auth .auth__switch-link { color:var(--auth-primary); }
+.reactapp-auth .auth__footer-note { margin-top:28px;font-size:.78rem;line-height:1.5; }
+.reactapp-auth .inline-error,.reactapp-auth .form-alert { text-align:left; }
+.reactapp-auth .auth-recovery-note { margin:0;color:var(--auth-muted);font-size:.86rem;line-height:1.5;text-align:left; }
+.reactapp-auth .auth-recovery-back { margin-top:18px;background:none;border:0;cursor:pointer;font:inherit; }
+@media(max-width:480px){.reactapp-auth .auth__card{max-width:100%;}.reactapp-auth .auth-two-column{grid-template-columns:1fr;}.reactapp-auth .auth-brand{margin-bottom:16px;}}
+
+/* Reactapp's original auth field design, applied to KOIN's field components. */
+.koin-auth-dialog .reactapp-auth,
+.koin-auth-dialog .auth-container {
+  width: 100%;
+  min-height: 0;
+  height: 100%;
+}
+.koin-auth-dialog .auth-container {
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 56px 24px 32px;
+  border-radius: inherit;
+  background: transparent;
+}
+.koin-auth-dialog .auth__ambient,
+.koin-auth-dialog .auth-brand,
+.koin-auth-dialog .auth__footer-note { display: none; }
+.koin-auth-dialog .auth__card {
+  width: min(540px, 100%);
+  max-width: 540px !important;
+  align-items: center;
+  margin: auto;
+  text-align: center;
+  animation: authFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.koin-auth-dialog .auth__title {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: clamp(2.25rem, 4vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.koin-auth-dialog .auth__subtitle {
+  display: block;
+  max-width: 420px;
+  margin: 0 0 38px;
+  color: var(--muted);
+  font-size: 1.18rem;
+  line-height: 1.55;
+}
+.koin-auth-dialog .auth-form {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 20px;
+}
+.koin-auth-dialog .field-control {
+  width: 100%;
+  min-height: 88px;
+  gap: 5px;
+  padding: 15px 22px;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: #6b7280;
+  font-size: 0.94rem;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.koin-auth-dialog .field-control:focus-within {
+  border-color: #e5e7eb;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(156, 59, 235, 0.195);
+}
+.koin-auth-dialog .field-control > span,
+.koin-auth-dialog .field-control label,
+.koin-auth-dialog .field-control label span {
+  color: #6b7280;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+.koin-auth-dialog .field-control:focus-within > span,
+.koin-auth-dialog .field-control:focus-within label,
+.koin-auth-dialog .field-control:focus-within label span {
+  color: #7c22ce;
+}
+.koin-auth-dialog .field-control input,
+.koin-auth-dialog .field-control select,
+.koin-auth-dialog .field-control textarea {
+  min-height: 0;
+  padding: 2px 32px 2px 0;
+  border: 0 !important;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  box-shadow: none !important;
+  color: #111827;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.08rem;
+  line-height: 1.4;
+}
+.koin-auth-dialog .field-control input:focus,
+.koin-auth-dialog .field-control select:focus,
+.koin-auth-dialog .field-control textarea:focus {
+  border: 0 !important;
+  outline: 0;
+  box-shadow: none !important;
+}
+.koin-auth-dialog .field-control input::placeholder { color: #9ca3af; opacity: 0.75; }
+.koin-auth-dialog .password-input-wrap { background: transparent; }
+.koin-auth-dialog .password-input-wrap input { padding-right: 32px; }
+.koin-auth-dialog .password-toggle {
+  right: 0;
+  width: auto;
+  height: auto;
+  padding: 4px;
+  border-radius: 6px;
+  background: transparent;
+  color: #9ca3af;
+  transition: color 0.2s;
+}
+.koin-auth-dialog .password-toggle:hover { background: transparent; color: #18181b; }
+.koin-auth-dialog .field-control small { margin: 4px 0 0; }
+.koin-auth-dialog .field-control.has-error {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.koin-auth-dialog .field-control.has-error:focus-within {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.koin-auth-dialog .field-control.has-error small { color: var(--danger); }
+.koin-auth-dialog .field-shake-a { animation: auth-field-shake-a 440ms ease-out; }
+.koin-auth-dialog .field-shake-b { animation: auth-field-shake-b 440ms ease-out; }
+@keyframes auth-field-shake-a {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-6px); }
+  30% { transform: translateX(6px); }
+  45% { transform: translateX(-4px); }
+  60% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+  90% { transform: translateX(2px); }
+}
+@keyframes auth-field-shake-b {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(6px); }
+  30% { transform: translateX(-6px); }
+  45% { transform: translateX(4px); }
+  60% { transform: translateX(-4px); }
+  75% { transform: translateX(2px); }
+  90% { transform: translateX(-2px); }
+}
+.koin-auth-dialog .auth-submit {
+  min-height: 60px;
+  margin-top: 6px;
+  border-radius: 9999px;
+  font-size: 1.08rem;
+  font-weight: 600;
+}
+.koin-auth-dialog .auth-submit,
+.koin-auth-dialog .auth__submit-btn,
+.koin-auth-dialog .btn-primary {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+  transition: none;
+}
+.koin-auth-dialog .auth-submit:hover:not(:disabled),
+.koin-auth-dialog .auth__submit-btn:hover:not(:disabled),
+.koin-auth-dialog .btn-primary:hover:not(:disabled),
+.koin-auth-dialog .auth-submit:active:not(:disabled),
+.koin-auth-dialog .auth__submit-btn:active:not(:disabled),
+.koin-auth-dialog .btn-primary:active:not(:disabled) {
+  transform: none;
+  background: var(--accent);
+  box-shadow: none;
+}
+.koin-auth-dialog .auth__forgot-btn { align-self: center; margin-top: 18px; font-size: 1rem; }
+.koin-auth-dialog .auth-switch { margin-top: 10px; text-align: center; font-size: 0.96rem; }
+.koin-auth-dialog .auth-inline-link { color: #7c22ce; text-decoration: none; }
+.koin-auth-dialog .auth-inline-link:hover { text-decoration: underline; }
+.koin-auth-dialog .auth-recovery-screen .auth__title { margin-bottom: 12px; }
+.koin-auth-dialog .auth-recovery-screen .auth__subtitle {
+  max-width: 420px;
+  margin-bottom: 38px;
+}
+.koin-auth-dialog .auth-recovery-screen .auth-form { gap: 22px; }
+.koin-auth-dialog .auth-recovery-screen .auth__submit-btn {
+  height: 60px;
+  margin-top: 0;
+  border-radius: 9999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: none;
+  opacity: 1;
+  transition: none;
+  font-size: 1.08rem;
+}
+.koin-auth-dialog .auth-recovery-screen .auth__submit-btn:hover,
+.koin-auth-dialog .auth-recovery-screen .auth__submit-btn:active {
+  transform: none;
+  background: var(--accent);
+  box-shadow: none;
+}
+.koin-auth-dialog .auth-recovery-screen .auth-switch { margin-top: 22px; }
+.koin-auth-dialog .auth__close-btn {
+  top: 14px;
+  left: 14px;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-active);
+  color: var(--ink-heading);
+  box-shadow: 0 1px 3px rgba(20, 18, 28, 0.12);
+  transform: none;
+  transition: none;
+}
+.koin-auth-dialog .auth__close-btn:focus-visible {
+  outline: 2px solid var(--accent-primary, var(--accent));
+  outline-offset: 2px;
+}
+.koin-auth-dialog .auth__close-btn:hover,
+.koin-auth-dialog .auth__close-btn:active {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(20, 18, 28, 0.12);
+  transform: none;
+}
+@media(max-width:680px) {
+  .koin-auth-dialog .auth-container {
+    min-height: 100%;
+    padding: calc(env(safe-area-inset-top, 0px) + 64px) 20px calc(env(safe-area-inset-bottom, 0px) + 28px);
+  }
+  .koin-auth-dialog .auth__close-btn {
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    left: calc(env(safe-area-inset-left, 0px) + 14px);
+  }
+  .koin-auth-dialog .auth__card { width: min(540px, 100%); }
+  .koin-auth-dialog .auth__title { font-size: clamp(2rem, 8vw, 2.5rem); }
+  .koin-auth-dialog .auth__subtitle { margin-bottom: 28px; font-size: 1.05rem; }
+  .koin-auth-dialog .field-control { min-height: 82px; padding: 13px 18px; }
+  .koin-auth-dialog .auth-submit,
+  .koin-auth-dialog .auth-recovery-screen .auth__submit-btn { min-height: 56px; height: 56px; }
+  .koin-auth-dialog .auth-two-column { grid-template-columns: 1fr; }
+  .koin-auth-dialog .auth-recovery-screen .auth__subtitle { margin-bottom: 28px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .koin-auth-dialog .field-shake-a,
+  .koin-auth-dialog .field-shake-b { animation: none; }
+}

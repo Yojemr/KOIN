@@ -1,9 +1,3 @@
-import { TextField } from '@mui/material';
-
-/**
- * Presupuesto base opcional. Se envía como cadena decimal para conservar la
- * precisión; vacío significa "sin presupuesto base" (null en la API).
- */
 export function BaseBudgetField({
   id,
   label = 'Presupuesto base (opcional)',
@@ -13,24 +7,5 @@ export function BaseBudgetField({
   helperText = 'Monto de referencia mensual. Hasta 4 decimales.',
   disabled = false,
 }) {
-  return (
-    <TextField
-      id={id}
-      name={id}
-      label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      error={error}
-      helperText={helperText}
-      disabled={disabled}
-      fullWidth
-      autoComplete="off"
-      slotProps={{
-        htmlInput: {
-          inputMode: 'decimal',
-          autoComplete: 'off',
-        },
-      }}
-    />
-  );
+  return <div className="base-budget-field"><label className={`field-control ${error ? 'has-error' : ''}`} htmlFor={id}><span>{label}</span><input id={id} name={id} type="text" inputMode="decimal" autoComplete="off" value={value} onChange={(event) => onChange(event)} disabled={disabled} aria-invalid={error} aria-describedby={`${id}-hint`} /></label><small id={`${id}-hint`} className="field-help">{helperText}</small></div>;
 }

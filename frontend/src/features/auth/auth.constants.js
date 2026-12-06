@@ -1,15 +1,4 @@
-/**
- * Constantes del módulo de autenticación y perfil.
- *
- * La sesión se guarda en localStorage bajo una clave versionada para poder
- * migrarla o invalidarla sin afectar otras claves de la aplicación.
- */
 export const SESSION_STORAGE_KEY = 'koin.auth.session.v1';
-
-/**
- * Monedas ISO 4217 sugeridas en el formulario. El backend acepta cualquier
- * código de tres letras, por lo que el campo también permite escribir otro.
- */
 export const CURRENCIES = [
   { code: 'COP', name: 'Peso colombiano' },
   { code: 'USD', name: 'Dólar estadounidense' },
@@ -35,7 +24,5 @@ export const CURRENCIES = [
   { code: 'JPY', name: 'Yen japonés' },
   { code: 'CNY', name: 'Yuan chino' },
 ];
-
 export const DEFAULT_CURRENCY = 'COP';
-
 export const CURRENCY_CODES = CURRENCIES.map(({ code }) => code);
