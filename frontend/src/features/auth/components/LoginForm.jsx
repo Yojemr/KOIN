@@ -1,100 +1,39 @@
 import { useState } from 'react';
-import {
-  Box,
-  Button,
-  Link,
-  Stack,
-  TextField,
-  Typography,
-} from '@mui/material';
 import { useAuth } from '../AuthContext.jsx';
 import { validateLoginForm } from '../auth.validation.js';
 import { FormAlert } from './FormAlert.jsx';
 import { PasswordField } from './PasswordField.jsx';
-
-export function LoginForm({ onShowRegister }) {
-  const {
-    login, pending, error, notice, clearError, clearNotice,
-  } = useAuth();
+export function LoginForm({ onShowRegister, onRecover }) {
+  const { login, pending, error, notice, clearError, clearNotice } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
-
+  const [errorAttempt, setErrorAttempt] = useState(0);
+  const shakeClass = `field-shake-${errorAttempt % 2 === 0 ? 'a' : 'b'}`;
   function updateField(field) {
     return (event) => {
       const { value } = event.target;
       setForm((current) => ({ ...current, [field]: value }));
-      setErrors((current) => {
-        if (!current[field]) return current;
-        const next = { ...current };
-        delete next[field];
-        return next;
-      });
+      setErrors((current) => { if (!current[field]) return current; const next = { ...current }; delete next[field]; return next; });
       clearError();
     };
   }
-
   async function handleSubmit(event) {
     event.preventDefault();
     const result = validateLoginForm(form);
     setErrors(result.errors);
-    if (!result.valid) return;
-    await login(result.values);
+    if (!result.valid) {
+      setErrorAttempt((attempt) => attempt + 1);
+      return;
+    }
+    const signedIn = await login(result.values);
+    if (!signedIn) setErrorAttempt((attempt) => attempt + 1);
   }
-
-  return (
-    <Box component="form" onSubmit={handleSubmit} noValidate>
-      <FormAlert severity="success" onClose={clearNotice}>{notice}</FormAlert>
-      <FormAlert onClose={clearError}>{error}</FormAlert>
-
-      <Stack spacing={2}>
-        <TextField
-          id="login-email"
-          name="email"
-          label="Correo electrónico"
-          type="email"
-          value={form.email}
-          onChange={updateField('email')}
-          autoComplete="email"
-          autoFocus
-          required
-          fullWidth
-          error={Boolean(errors.email)}
-          helperText={errors.email}
-        />
-
-        <PasswordField
-          id="login-password"
-          label="Contraseña"
-          value={form.password}
-          onChange={updateField('password')}
-          autoComplete="current-password"
-          error={Boolean(errors.password)}
-          helperText={errors.password}
-        />
-
-        <Button
-          type="submit"
-          variant="contained"
-          size="large"
-          fullWidth
-          disabled={pending}
-          aria-busy={pending}
-        >
-          {pending ? 'Entrando…' : 'Iniciar sesión'}
-        </Button>
-      </Stack>
-
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 2.5, textAlign: 'center' }}>
-        ¿Aún no tienes cuenta?{' '}
-        <Link
-          component="button"
-          type="button"
-          onClick={onShowRegister}
-          sx={{ fontWeight: 700, verticalAlign: 'baseline' }}
-        >
-          Crear una cuenta
-        </Link>
-      </Typography>
-    </Box>
-  );
+  return <form className="auth-form" onSubmit={handleSubmit} noValidate>
+    <FormAlert severity="success" onClose={clearNotice}>{notice}</FormAlert><FormAlert onClose={clearError}>{error}</FormAlert>
+    <label className={`field-control ${errors.email ? `has-error ${shakeClass}` : error ? shakeClass : ''}`} htmlFor="login-email"><span>Correo electrónico</span><input id="login-email" name="email" type="email" value={form.email} onChange={updateField('email')} autoComplete="email" autoFocus required aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'login-email-hint' : undefined} />{errors.email && <small id="login-email-hint">{errors.email}</small>}</label>
+    <PasswordField id="login-password" label="Contraseña" value={form.password} onChange={updateField('password')} autoComplete="current-password" error={Boolean(errors.password)} helperText={errors.password} shake={Boolean(errors.password || error)} shakeVariant={errorAttempt % 2 === 0 ? 'a' : 'b'} />
+    <button className="btn btn-primary btn-block auth-submit" type="submit" disabled={pending} aria-busy={pending}>{pending ? 'Entrando…' : 'Iniciar sesión'}</button>
+    <button type="button" className="auth__forgot-btn" onClick={onRecover}>Olvidé mi contraseña</button>
+    <p className="auth-switch">¿No tienes cuenta? <button type="button" className="auth-inline-link" onClick={onShowRegister}>Crear cuenta</button></p>
+  </form>;
 }

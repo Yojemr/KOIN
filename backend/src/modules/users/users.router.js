@@ -5,20 +5,18 @@ import {
 } from '../../validation.js';
 import { toPublicUser } from '../auth/auth.service.js';
 import { createRequireAuth } from '../auth/require-auth.js';
-
 const fields = ['name', 'currency', 'baseBudget'];
 const select = {
   id: true, email: true, name: true, currency: true, baseBudget: true,
+  role: true,
   createdAt: true, updatedAt: true,
 };
-
 function validateUpdate(body) {
   const errors = new FieldErrors();
   const object = parseObject(body, { errors });
   if (object === undefined) errors.throwIfAny();
   rejectUnknownFields(object, fields, errors);
   if (Object.keys(object).length === 0) errors.add('body', 'Envía al menos un campo.');
-
   const data = {};
   if ('name' in object) {
     data.name = parseText(object.name, { field: 'name', label: 'El nombre', errors, max: 100 });
@@ -38,15 +36,12 @@ function validateUpdate(body) {
   errors.throwIfAny();
   return data;
 }
-
 function missingUser() {
   return new HttpError(404, 'NOT_FOUND', 'El usuario no existe.');
 }
-
 export function createUsersRouter({ jwtSecret }) {
   const router = Router();
   router.use(createRequireAuth({ secret: jwtSecret }));
-
   router.get('/me', async (request, response) => {
     const user = await request.app.locals.prisma.user.findUnique({
       where: { id: request.user.id },
@@ -55,7 +50,6 @@ export function createUsersRouter({ jwtSecret }) {
     if (!user) throw missingUser();
     response.json({ data: toPublicUser(user) });
   });
-
   router.patch('/me', async (request, response) => {
     const { prisma } = request.app.locals;
     const id = request.user.id;
@@ -68,7 +62,6 @@ export function createUsersRouter({ jwtSecret }) {
         ? { id, currency: current.currency, baseBudget: null, transactions: { none: {} }, budgets: { none: {} } }
         : { id, currency: current.currency };
     }
-
     try {
       const user = await prisma.user.update({ where, data, select });
       response.json({ data: toPublicUser(user) });
@@ -83,7 +76,6 @@ export function createUsersRouter({ jwtSecret }) {
       throw missingUser();
     }
   });
-
   router.delete('/me', async (request, response) => {
     const { prisma } = request.app.locals;
     const id = request.user.id;
@@ -103,6 +95,5 @@ export function createUsersRouter({ jwtSecret }) {
     }
     response.status(204).end();
   });
-
   return router;
 }

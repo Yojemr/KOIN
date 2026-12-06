@@ -348,7 +348,8 @@ test('tokens JWT', async (t) => {
 
   await t.test('rechaza un token alterado', async () => {
     const [header, payload, signature] = token.split('.');
-    const altered = `${header}.${payload}.${signature.slice(0, -1)}A`;
+    const replacement = signature[0] === 'A' ? 'B' : 'A';
+    const altered = `${header}.${payload}.${replacement}${signature.slice(1)}`;
     await assert.rejects(
       () => verifyToken(altered, { secret: SECRET }),
       (error) => error.code === 'INVALID_TOKEN',
@@ -421,6 +422,7 @@ test('tokens JWT', async (t) => {
       id: userId,
       email: 'persona@example.test',
       name: 'Persona',
+      role: 'USER',
       currency: 'COP',
       baseBudget: { toString: () => '1500000' },
       createdAt: now,
@@ -432,6 +434,7 @@ test('tokens JWT', async (t) => {
       id: userId,
       email: 'persona@example.test',
       name: 'Persona',
+      role: 'USER',
       currency: 'COP',
       baseBudget: '1500000',
       createdAt: '2026-12-03T12:00:00.000Z',

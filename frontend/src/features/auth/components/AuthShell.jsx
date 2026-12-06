@@ -1,71 +1,20 @@
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { BrandMark } from '../../../shared/ui/Icons.jsx';
 import '../auth.css';
+import '../auth-original.css';
+import './auth-original-overrides.css';
 
-/**
- * Contenedor visual compartido por las pantallas del módulo.
- * Mantiene el ancho, el espaciado y la jerarquía tipográfica.
- */
-export function AuthShell({
-  title,
-  subtitle,
-  children,
-  footer,
-  maxWidth = 480,
-  brand = 'KOIN',
-}) {
-  return (
-    <Box
-      className="koin-auth"
-      sx={{
-        minHeight: '100dvh',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'flex-start',
-        px: { xs: 2, sm: 3 },
-        py: { xs: 4, sm: 8 },
-        bgcolor: 'background.default',
-      }}
-    >
-      <Box sx={{ width: '100%', maxWidth }}>
-        <Paper
-          component="section"
-          elevation={0}
-          sx={{
-            p: { xs: 3, sm: 4 },
-            borderRadius: 4,
-            border: '1px solid',
-            borderColor: 'divider',
-            bgcolor: 'background.paper',
-          }}
-        >
-          <Stack spacing={0.5} sx={{ mb: 3 }}>
-            {brand && (
-              <Typography
-                component="p"
-                variant="overline"
-                color="primary"
-                sx={{ fontWeight: 800, letterSpacing: '0.16em' }}
-              >
-                {brand}
-              </Typography>
-            )}
-            <Typography component="h1" variant="h5" sx={{ fontWeight: 800 }}>
-              {title}
-            </Typography>
-            {subtitle && (
-              <Typography variant="body2" color="text.secondary">
-                {subtitle}
-              </Typography>
-            )}
-          </Stack>
-
-          {children}
-        </Paper>
-
-        {footer && (
-          <Box sx={{ mt: 2, textAlign: 'center' }}>{footer}</Box>
-        )}
-      </Box>
-    </Box>
-  );
+export function AuthShell({ title, subtitle, children, footer, maxWidth = 460, onBack, className = '' }) {
+  return <main className={`reactapp-auth ${className}`.trim()}>
+    <section className="auth-container" aria-label="Autenticación">
+      <div className="auth__ambient" aria-hidden="true" />
+      <button type="button" className="auth__close-btn" onClick={onBack} aria-label="Volver"><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
+      <div className="auth__card" style={{ maxWidth }}>
+        <a className="auth-brand" href="/" aria-label="KOIN, inicio"><BrandMark/><span>KOIN</span></a>
+        <h1 className="auth__title" id="auth-dialog-title">{title}</h1>
+        {subtitle && <p className="auth__subtitle">{subtitle}</p>}
+        {children}
+        <p className="auth__footer-note">{footer || 'Tus datos financieros son privados y están protegidos.'}</p>
+      </div>
+    </section>
+  </main>;
 }

@@ -94,10 +94,15 @@ test('infraestructura HTTP de KOIN', async (t) => {
     const document = await specification.json();
     assert.deepEqual(Object.keys(document.paths).sort(), [
       '/api/v1',
+      '/api/v1/admin/users',
+      '/api/v1/admin/users/{id}/role',
       '/api/v1/auth/login',
       '/api/v1/auth/register',
+      '/api/v1/budgets',
+      '/api/v1/budgets/{id}',
       '/api/v1/categories',
       '/api/v1/categories/{id}',
+      '/api/v1/dashboard',
       '/api/v1/transactions',
       '/api/v1/transactions/{id}',
       '/api/v1/users/me',

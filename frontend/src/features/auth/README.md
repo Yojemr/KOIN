@@ -1,10 +1,7 @@
 # Módulo de autenticación y perfil
-
 Registro, inicio de sesión con JWT, persistencia de sesión, rutas protegidas y
 configuración personal (nombre, moneda y presupuesto base).
-
 ## Estructura
-
 ```text
 features/auth/
   index.js                 Punto de entrada público del módulo
@@ -20,18 +17,13 @@ features/auth/
   pages/                   LoginPage, RegisterPage y ProfilePage
   docs/evidencias/         Capturas de las pruebas funcionales
 ```
-
 La vista previa temporal se retiró del módulo conforme a `AGENTS.md`. La
 integración y la prueba en la aplicación se coordinan con el líder.
-
 ## Integración (responsabilidad del líder)
-
 El módulo no modifica archivos compartidos. Para integrarlo, el líder debe
 envolver la aplicación con `AuthProvider` y proteger las vistas:
-
 ```jsx
 import { AuthProvider, RequireAuth } from './features/auth';
-
 export default function App() {
   return (
     <AuthProvider>
@@ -42,30 +34,22 @@ export default function App() {
   );
 }
 ```
-
 Cualquier componente dentro del proveedor puede consultar la sesión:
-
 ```jsx
 import { useAuth } from './features/auth';
-
 function Encabezado() {
   const { user, logout, isAuthenticated } = useAuth();
-  // ...
 }
 ```
-
 `RequireAuth` muestra el flujo de autenticación cuando no hay sesión y una
 pantalla de carga mientras revalida el token. Si se prefiere una ruta propia
 para el login, se puede pasar `fallback`:
-
 ```jsx
 <RequireAuth fallback={<RutaLogin />}>
   <PanelMensual />
 </RequireAuth>
 ```
-
 ## Contrato consumido
-
 | Acción | Ruta | Respuesta usada |
 | --- | --- | --- |
 | Registro | `POST /api/v1/auth/register` | `{ data: { token, user } }` |
@@ -73,13 +57,10 @@ para el login, se puede pasar `fallback`:
 | Perfil | `GET /api/v1/users/me` | `{ data: user }` |
 | Actualizar perfil | `PATCH /api/v1/users/me` | `{ data: user }` |
 | Eliminar cuenta | `DELETE /api/v1/users/me` | `204` |
-
 El token se envía con el cliente HTTP compartido
 (`frontend/src/shared/api/client.js`) mediante la opción `token`, que produce
 `Authorization: Bearer <token>`.
-
 ## Decisiones de seguridad
-
 - La contraseña nunca se guarda ni se registra; solo viaja en el cuerpo del
   registro o del inicio de sesión.
 - El token se conserva en `localStorage` bajo `koin.auth.session.v1` para
@@ -98,11 +79,8 @@ El token se envía con el cliente HTTP compartido
 - El cliente HTTP compartido no expone `error.details`; los errores de campo
   que solo detecta el servidor se muestran como mensaje general. Las reglas
   locales replican las del backend para cubrir los casos habituales.
-
 ## Pruebas funcionales
-
 Una vez integrado en la aplicación, verificar:
-
 1. Registro con nombre, correo nuevo, moneda, presupuesto base y contraseña.
 2. Validaciones locales: campos obligatorios, correo inválido, moneda distinta
    de tres letras, presupuesto con formato inválido y contraseñas que no
@@ -118,14 +96,9 @@ Una vez integrado en la aplicación, verificar:
    debe restaurar la sesión.
 8. Edición de nombre, moneda y presupuesto base; recarga para confirmar.
 9. Eliminación de cuenta con confirmación `ELIMINAR`.
-10. Vistas móvil y de escritorio, en tema claro y oscuro.
-
+10. Vistas móvil y de escritorio.
 ## Evidencias
-
-Capturas de la verificación funcional, en escritorio y móvil y en ambos temas.
-El botón de tema que aparece en las capturas pertenece al arnés temporal de
-pruebas, no al módulo; el tema global lo coordina el líder.
-
+Capturas históricas de la verificación funcional en escritorio y móvil.
 | Vista | Captura |
 | --- | --- |
 | Login escritorio, tema claro | ![Login escritorio claro](docs/evidencias/01-login-escritorio-claro.png) |
