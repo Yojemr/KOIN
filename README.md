@@ -1,6 +1,10 @@
 # KOIN
+
 Administrador web de finanzas personales para registrar ingresos y gastos, organizar movimientos por categoría y controlar presupuestos mensuales.
 Proyecto desarrollado como parte del Taller 4 del programa de Análisis y Desarrollo de Software (ADSO) del SENA.
+
+[Instalación local](#instalación-local) · [API REST](#api-rest) · [Pruebas](#pruebas) · [Despliegue](#despliegue)
+
 ## Integrantes
 | Integrante | GitHub |
 | --- | --- |
@@ -22,9 +26,10 @@ El entorno de desarrollo de la API utiliza Render y una instancia PostgreSQL adm
 ## Alcance del taller
 - Registro, inicio de sesión con JWT, persistencia de sesión y perfil con moneda y presupuesto base.
 - Panel mensual con balance, indicadores de ingresos y egresos y gráficos por categoría.
-- Listado, creación, edición y eliminación de transacciones con fecha, monto, descripción, tipo y categoría.
+- Listado paginado, creación, edición y eliminación de transacciones con fecha, monto, descripción, tipo y categoría.
 - Filtros por fechas, tipo y categoría, con búsqueda por texto.
-- Categorías personalizadas, presupuestos mensuales y alertas visuales al superar el límite.
+- Resumen y exportación CSV de los movimientos de la página visible.
+- Categorías personalizadas, selección del mes de presupuesto y alertas visuales al superar el límite.
 - Interfaz web adaptable.
 - Instalación como PWA en dispositivos compatibles.
 ## Estado del desarrollo
@@ -42,8 +47,9 @@ El entorno de desarrollo de la API utiliza Render y una instancia PostgreSQL adm
 | Interfaces de usuario | Dashboard, autenticación, perfil, transacciones, categorías y presupuestos implementados en el frontend |
 | Presupuestos y alertas | CRUD de API y vistas con consumo mensual implementados |
 | Dashboard mensual | API y resumen visual mensual implementados |
-| PWA | Manifiesto, ícono y service worker de recursos estáticos implementados |
+| PWA | Manifiesto, íconos y service worker para recursos estáticos. Instalación desde el frontend público pendiente de verificación |
 | Despliegue del frontend | Pendiente de configurar y publicar en Vercel |
+| Recuperación de contraseña | Pantalla disponible con el envío deshabilitado |
 ## Arquitectura
 | Componente | Tecnología | Ubicación |
 | --- | --- | --- |
@@ -66,6 +72,7 @@ KOIN/
 │   │   │   ├── dashboard/
 │   │   │   ├── transactions/
 │   │   │   ├── categories/
+│   │   │   ├── admin/
 │   │   │   └── budgets/
 │   │   └── shared/
 │   │       └── api/
@@ -111,6 +118,7 @@ erDiagram
         text password_hash
         char currency
         decimal base_budget
+        enum role
         timestamptz created_at
         timestamptz updated_at
     }
@@ -143,6 +151,7 @@ erDiagram
     }
 ```
 Cada movimiento y presupuesto pertenece a un usuario y se vincula con una categoría del mismo usuario. El perfil conserva la moneda y el presupuesto base.
+El rol inicial de las cuentas nuevas es `USER`. Las operaciones administrativas requieren el rol `ADMIN`.
 El modelo incorpora las siguientes restricciones:
 - Identificadores únicos mediante UUID.
 - Correo electrónico único por usuario.
@@ -179,6 +188,7 @@ Authorization: Bearer <token>
 | DELETE | `/api/v1/transactions/{id}` | Eliminar movimiento | JWT |
 | GET | `/api/v1/budgets?month=YYYY-MM` | Consultar límites y consumo mensual | JWT |
 | POST | `/api/v1/budgets` | Crear límite mensual por categoría | JWT |
+| GET | `/api/v1/budgets/{id}` | Consultar un presupuesto y su consumo | JWT |
 | PATCH, DELETE | `/api/v1/budgets/{id}` | Actualizar o eliminar un límite | JWT |
 | GET | `/api/v1/dashboard?month=YYYY-MM` | Consultar balance, categorías y presupuestos del mes | JWT |
 | GET | `/api/v1/admin/users` | Consultar usuarios y roles | JWT · ADMIN |
@@ -195,16 +205,9 @@ Las estructuras de solicitud, respuestas, parámetros, validaciones y códigos d
 - Configuración de orígenes autorizados mediante CORS.
 - Exclusión de archivos de entorno y credenciales reales del control de versiones.
 ## Instalación local
-### Ejecutar solo el frontend
-- Node.js 24.x.
-- pnpm 11.25.
-Desde la carpeta `frontend/`:
-```sh
-pnpm install --frozen-lockfile
-pnpm dev
-```
-Vite abre la interfaz en http://localhost:5173. Para seguir trabajando, edita los componentes y estilos en `frontend/src/`; los cambios se reflejan automáticamente en el navegador.
-La interfaz utiliza la API real para iniciar sesión y consultar o guardar datos. Configura `VITE_API_BASE_URL` en `frontend/.env`; si no existe ese archivo, el cliente apunta a `http://127.0.0.1:3000`.
+
+Se requiere Node.js 24.x y pnpm 11.25.0. Para ejecutar el backend local también se requiere una base PostgreSQL de desarrollo. Para trabajar solo en la interfaz, clona el repositorio y sigue la sección [Frontend conectado a una API](#frontend-conectado-a-una-api).
+
 ### Clonar el repositorio
 ```sh
 git clone https://github.com/Yojemr/KOIN.git
@@ -212,7 +215,7 @@ cd KOIN
 git switch develop
 ```
 ### Backend
-Crea `backend/.env` a partir de `backend/.env.example` y configura la conexión a PostgreSQL.
+Crea `backend/.env` a partir de `backend/.env.example` y configura `DATABASE_URL` con tu base PostgreSQL de desarrollo.
 Genera una clave JWT independiente para el entorno correspondiente:
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
@@ -241,7 +244,7 @@ Para utilizar el backend desplegado:
 ```env
 VITE_API_BASE_URL=https://koin-api-dev.onrender.com
 ```
-El consumo desde un frontend externo requiere que su origen esté autorizado en la configuración CORS del backend.
+Para usar Render, el origen desde el que abres Vite debe estar autorizado en `CORS_ORIGINS`. Con el backend local y sin configurar esa variable, KOIN admite los orígenes de Vite en el puerto 5173.
 Desde `frontend/`:
 ```sh
 pnpm install --frozen-lockfile
@@ -292,7 +295,9 @@ pnpm exec prisma migrate deploy
 PostgreSQL se administra mediante Neon. La API puede utilizar una conexión agrupada mediante `DATABASE_URL`, mientras que Prisma CLI puede utilizar una conexión directa mediante `DIRECT_URL`.
 Las modificaciones al esquema y las migraciones se coordinan con el líder del proyecto para mantener la consistencia entre el código y la base de datos.
 ### Frontend — Vercel
-El despliegue del frontend en Vercel se incorporará durante los siguientes hitos, una vez integradas las interfaces y funcionalidades correspondientes.
+La compilación se ejecuta desde `frontend/` con `pnpm build` y genera `frontend/dist/`. Configura `VITE_API_BASE_URL` con la URL base de Render y autoriza el origen público en `CORS_ORIGINS` del backend.
+
+La verificación de publicación incluye abrir el frontend por HTTPS, iniciar sesión, consultar movimientos y comprobar la instalación de la PWA. El service worker almacena recursos estáticos del mismo origen. Las respuestas de la API quedan fuera de su caché.
 ## Pruebas
 Las pruebas unitarias cubren validaciones, contraseñas, JWT y el comportamiento de la API. Las pruebas de integración verifican las operaciones contra una instancia PostgreSQL.
 Desde `backend/`:
@@ -303,8 +308,9 @@ pnpm test
 ```
 Las pruebas de integración aplican migraciones y vacían las tablas de KOIN en la base de pruebas. Configura `TEST_DATABASE_URL` con una URL de PostgreSQL local sin parámetros de conexión y un nombre exclusivo terminado en `_test`, por ejemplo `postgresql://koin_user:your_password@127.0.0.1:5432/koin_test`. El nombre debe ser distinto al de las bases configuradas en `DATABASE_URL` y `DIRECT_URL`. Las migraciones de prueba usan únicamente `TEST_DATABASE_URL`.
 Sin `TEST_DATABASE_URL`, las pruebas de integración se omiten y el resto de la suite se ejecuta con normalidad.
-Para verificar la compilación del frontend, desde `frontend/`:
+Para probar los cálculos monetarios y verificar la compilación del frontend, desde `frontend/`:
 ```sh
+node --test
 pnpm build
 ```
 GitHub Actions ejecuta las comprobaciones correspondientes al backend y al frontend durante las revisiones de Pull Requests hacia `develop` y `main`, utilizando una instancia PostgreSQL independiente para las pruebas.

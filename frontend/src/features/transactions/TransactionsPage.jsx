@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { amountToUnits, financeService, formatExpenseMoney, formatIncomeMoney, formatMoney, unitsToAmount } from '../../shared/api/finance.service.js';
 import {
   CategoryEmoji,
@@ -21,6 +21,8 @@ import {
 import { TransactionModal } from '../../shared/ui/TransactionModal.jsx';
 import { SelectField } from '../../shared/ui/SelectField.jsx';
 import { DateField } from '../../shared/ui/DateField.jsx';
+const EMPTY_FILTERS = { from: '', to: '', type: '', categoryId: '', q: '' };
+const EMPTY_RESULT = { data: [], pagination: { page: 1, totalPages: 0, total: 0 } };
 function shortDate(dateStr) {
   const date = new Date(`${dateStr}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
@@ -39,9 +41,10 @@ function Field({ label, children, className = '' }) {
   );
 }
 export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
-  const [filters, setFilters] = useState({ from: '', to: '', type: '', categoryId: '', q: '' });
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [categories, setCategories] = useState([]);
-  const [result, setResult] = useState({ data: [], pagination: { page: 1, totalPages: 0, total: 0 } });
+  const [result, setResult] = useState(EMPTY_RESULT);
+  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
   const [editingTx, setEditingTx] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -68,27 +71,33 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
       document.removeEventListener('keydown', handleEsc);
     };
   }, [mobileMenuOpen]);
-  const load = useCallback(async () => {
+  useEffect(() => {
+    let current = true;
     setError('');
     setLoading(true);
-    try {
-      const [transactions, categoryList] = await Promise.all([
-        financeService.transactions(token, { ...filters, page, limit: 15 }),
-        financeService.categories(token),
-      ]);
-      setResult(transactions);
-      setCategories(categoryList);
-    } catch (caught) {
-      setError(caught.message || 'No pudimos cargar los movimientos.');
-    } finally {
-      setLoading(false);
+    async function load() {
+      try {
+        const [transactions, categoryList] = await Promise.all([
+          financeService.transactions(token, { ...filters, page, limit: 15 }),
+          financeService.categories(token),
+        ]);
+        if (!current) return;
+        setResult(transactions);
+        setCategories(categoryList);
+      } catch (caught) {
+        if (!current) return;
+        setResult(EMPTY_RESULT);
+        setError(caught.message || 'No pudimos cargar los movimientos.');
+      } finally {
+        if (current) setLoading(false);
+      }
     }
-  }, [token, filters, page, refreshKey]);
-  useEffect(() => {
     load();
-  }, [load]);
-  const updateFilter = (key) => (event) => {
-    setFilters((current) => ({ ...current, [key]: event.target.value }));
+    return () => { current = false; };
+  }, [token, filters, page, refreshKey, reloadKey]);
+  const reload = () => setReloadKey((key) => key + 1);
+  const updateFilters = (changes) => {
+    setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
   };
   const hasActiveFilters = Boolean(filters.q || filters.from || filters.to || filters.type || filters.categoryId);
@@ -245,7 +254,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
                 type="text"
                 tabIndex={searchOpen ? 0 : -1}
                 value={filters.q}
-                onChange={updateFilter('q')}
+                onChange={(event) => updateFilters({ q: event.target.value })}
                 placeholder="Buscar movimientos…"
                 aria-label="Buscar movimientos"
               />
@@ -255,8 +264,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
                 aria-label="Cerrar búsqueda"
                 tabIndex={searchOpen ? 0 : -1}
                 onClick={() => {
-                  setFilters((current) => ({ ...current, q: '' }));
-                  setPage(1);
+                  updateFilters({ q: '' });
                   setShowSearch(false);
                 }}
               >
@@ -297,7 +305,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
       {error && (
         <div className="koin-alert" role="alert">
           <span>{error}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={load}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reload}>
             Reintentar
           </button>
         </div>
@@ -331,7 +339,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
                 <input
                   autoFocus={showSearch}
                   value={filters.q}
-                  onChange={updateFilter('q')}
+                  onChange={(event) => updateFilters({ q: event.target.value })}
                   placeholder="Ej. mercado, salario, café…"
                 />
               </div>
@@ -342,7 +350,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
               <DateField
                 label="Desde"
                 value={filters.from}
-                onChange={(from) => setFilters((current) => ({ ...current, from }))}
+                onChange={(from) => updateFilters({ from })}
                 variant="control"
                 clearable
                 placeholder="Cualquier fecha"
@@ -350,7 +358,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
               <DateField
                 label="Hasta"
                 value={filters.to}
-                onChange={(to) => setFilters((current) => ({ ...current, to }))}
+                onChange={(to) => updateFilters({ to })}
                 variant="control"
                 clearable
                 placeholder="Cualquier fecha"
@@ -359,7 +367,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
                 label="Tipo"
                 value={filters.type}
                 variant="control"
-                onChange={(type) => setFilters((current) => ({ ...current, type }))}
+                onChange={(type) => updateFilters({ type })}
                 options={[
                   { value: '', label: 'Todos' },
                   { value: 'INCOME', label: 'Ingresos' },
@@ -370,7 +378,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
                 label="Categoría"
                 value={filters.categoryId}
                 variant="control"
-                onChange={(categoryId) => setFilters((current) => ({ ...current, categoryId }))}
+                onChange={(categoryId) => updateFilters({ categoryId })}
                 options={[
                   { value: '', label: 'Todas' },
                   ...categories.map((category) => ({ value: category.id, label: category.name })),
@@ -383,8 +391,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
             className="btn btn-secondary btn-sm filter-reset"
             disabled={!hasActiveFilters}
             onClick={() => {
-              setFilters({ from: '', to: '', type: '', categoryId: '', q: '' });
-              setPage(1);
+              updateFilters(EMPTY_FILTERS);
             }}
           >
             Limpiar
@@ -587,7 +594,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
         categories={categories}
         initialTransaction={editingTx}
         onClose={() => setModalOpen(false)}
-        onSaved={load}
+        onSaved={reload}
       />
     </section>
   );
