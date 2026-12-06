@@ -36,7 +36,9 @@ export function DashboardFilterModal({
   if (!open) return null;
   const years = buildYearOptions();
   const handleField = (key) => (value) => {
-    onChange({ ...filters, [key]: value });
+    const next = { ...filters, [key]: value };
+    if (!next.year) next.month = '';
+    onChange(next);
   };
   return (
     <ModalPortal onClose={onClose} originElement={originElement}>
@@ -89,7 +91,9 @@ export function DashboardFilterModal({
                   menuPlacement="overlay"
                   boundarySelector=".filter-mini-modal"
                   minMenuWidth={300}
-                  options={[{ value: '', label: 'Todos' }, ...MONTHS]}
+                  options={filters.year
+                    ? [{ value: '', label: 'Todos' }, ...MONTHS]
+                    : [{ value: '', label: 'Elige un año' }]}
                 />
                 <SelectField
                   className="filter-mini-modal__select filter-mini-modal__select--year"

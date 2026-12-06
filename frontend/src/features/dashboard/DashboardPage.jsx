@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { currentMonth, financeService, formatExpenseMoney, formatIncomeMoney, formatMoney, isPositiveAmount, percentageOf } from '../../shared/api/finance.service.js';
 import {
   CategoryEmoji,
@@ -126,66 +126,70 @@ export default function DashboardPage({ token, currency, baseBudget, darkMode = 
   const [modalType, setModalType] = useState('EXPENSE');
   const [editingTx, setEditingTx] = useState(null);
   const [initialDescription, setInitialDescription] = useState('');
-  const defaultYear = String(new Date().getFullYear());
+  const [defaultYear, defaultMonth] = month.split('-');
   const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const filterTriggerRef = useRef(null);
   const [balanceDetailOpen, setBalanceDetailOpen] = useState(false);
   const [filters, setFilters] = useState({
-    month: '',
+    month: defaultMonth,
     year: defaultYear,
     categoryId: '',
     type: '',
   });
   const hasActiveFilters = Boolean(
-    filters.month || filters.categoryId || filters.type || filters.year !== defaultYear,
+    filters.month !== defaultMonth || filters.year !== defaultYear || filters.categoryId || filters.type,
   );
   const resetFilters = () => {
     setFilters({
-      month: '',
+      month: defaultMonth,
       year: defaultYear,
       categoryId: '',
       type: '',
     });
   };
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      const txQuery = { page: 1, limit: 8 };
-      if (hasActiveFilters) {
-        if (filters.year && filters.month) {
-          const targetMonth = `${filters.year}-${filters.month}`;
-          txQuery.from = `${targetMonth}-01`;
-          txQuery.to = monthEnd(targetMonth);
-        } else if (filters.year) {
-          txQuery.from = `${filters.year}-01-01`;
-          txQuery.to = `${filters.year}-12-31`;
-        }
-        if (filters.categoryId) txQuery.categoryId = filters.categoryId;
-        if (filters.type) txQuery.type = filters.type;
-      } else {
-        txQuery.from = `${month}-01`;
-        txQuery.to = monthEnd(month);
-      }
-      const [value, movements, categoryList] = await Promise.all([
-        financeService.dashboard(token, month),
-        financeService.transactions(token, txQuery),
-        financeService.categories(token),
-      ]);
-      setSummary(value);
-      setRecentTransactions(movements.data ?? []);
-      setCategories(categoryList ?? []);
-      setError('');
-    } catch (caught) {
-      setError(caught.message || 'No pudimos cargar el resumen.');
-      setSummary(null);
-      setRecentTransactions([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, month, refreshKey, hasActiveFilters, filters]);
+  const reloadDashboard = () => setReloadKey((key) => key + 1);
   useEffect(() => {
+    let current = true;
+    setLoading(true);
+    setError('');
+    const txQuery = { page: 1, limit: 8 };
+    if (filters.year) {
+      if (filters.month) {
+        const targetMonth = `${filters.year}-${filters.month}`;
+        txQuery.from = `${targetMonth}-01`;
+        txQuery.to = monthEnd(targetMonth);
+      } else {
+        txQuery.from = `${filters.year}-01-01`;
+        txQuery.to = `${filters.year}-12-31`;
+      }
+    }
+    if (filters.categoryId) txQuery.categoryId = filters.categoryId;
+    if (filters.type) txQuery.type = filters.type;
+
+    async function loadDashboard() {
+      try {
+        const [value, movements, categoryList] = await Promise.all([
+          financeService.dashboard(token, month),
+          financeService.transactions(token, txQuery),
+          financeService.categories(token),
+        ]);
+        if (!current) return;
+        setSummary(value);
+        setRecentTransactions(movements.data ?? []);
+        setCategories(categoryList ?? []);
+      } catch (caught) {
+        if (!current) return;
+        setError(caught.message || 'No pudimos cargar el resumen.');
+        setSummary(null);
+        setRecentTransactions([]);
+      } finally {
+        if (current) setLoading(false);
+      }
+    }
     loadDashboard();
-  }, [loadDashboard]);
+    return () => { current = false; };
+  }, [token, month, refreshKey, reloadKey, filters]);
   const expenseCategories = useMemo(
     () =>
       (summary?.categories?.filter((category) => isPositiveAmount(category.expense)) ?? []).sort(
@@ -222,7 +226,7 @@ export default function DashboardPage({ token, currency, baseBudget, darkMode = 
       {error && (
         <div className="koin-alert" role="alert">
           <span>{error}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={loadDashboard}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reloadDashboard}>
             Reintentar
           </button>
         </div>
@@ -481,7 +485,7 @@ export default function DashboardPage({ token, currency, baseBudget, darkMode = 
         initialType={modalType}
         initialDescription={initialDescription}
         onClose={() => setModalOpen(false)}
-        onSaved={loadDashboard}
+        onSaved={reloadDashboard}
       />
       {balanceDetailOpen && (
         <BalanceDetail
