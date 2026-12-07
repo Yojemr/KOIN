@@ -63,11 +63,6 @@
     transform: scale(0.94);
 }
 
-.auth__close-btn .material-symbols-outlined {
-    font-size: 22px;
-    line-height: 1;
-}
-
 /* ===== Tarjeta / Contenedor central ===== */
 .auth__card {
     position: relative;
