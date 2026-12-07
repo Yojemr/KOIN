@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { amountToUnits, financeService, formatExpenseMoney, formatIncomeMoney, formatMoney, unitsToAmount } from '../../shared/api/finance.service.js';
+import { useTransactions } from './useTransactions.js';
+import { amountToUnits, formatExpenseMoney, formatIncomeMoney, formatMoney, unitsToAmount } from '../../shared/api/finance.service.js';
 import {
   CategoryEmoji,
   IconArrowDownLeft,
@@ -22,7 +23,6 @@ import { TransactionModal } from '../../shared/ui/TransactionModal.jsx';
 import { SelectField } from '../../shared/ui/SelectField.jsx';
 import { DateField } from '../../shared/ui/DateField.jsx';
 const EMPTY_FILTERS = { from: '', to: '', type: '', categoryId: '', q: '' };
-const EMPTY_RESULT = { data: [], pagination: { page: 1, totalPages: 0, total: 0 } };
 function shortDate(dateStr) {
   const date = new Date(`${dateStr}T12:00:00`);
   if (Number.isNaN(date.getTime())) return dateStr;
@@ -42,17 +42,12 @@ function Field({ label, children, className = '' }) {
 }
 export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [categories, setCategories] = useState([]);
-  const [result, setResult] = useState(EMPTY_RESULT);
-  const [reloadKey, setReloadKey] = useState(0);
   const [page, setPage] = useState(1);
   const [editingTx, setEditingTx] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const mobileMenuRef = useRef(null);
   useEffect(() => {
     if (!mobileMenuOpen) return undefined;
@@ -71,31 +66,7 @@ export default function TransactionsPage({ token, currency, refreshKey = 0 }) {
       document.removeEventListener('keydown', handleEsc);
     };
   }, [mobileMenuOpen]);
-  useEffect(() => {
-    let current = true;
-    setError('');
-    setLoading(true);
-    async function load() {
-      try {
-        const [transactions, categoryList] = await Promise.all([
-          financeService.transactions(token, { ...filters, page, limit: 15 }),
-          financeService.categories(token),
-        ]);
-        if (!current) return;
-        setResult(transactions);
-        setCategories(categoryList);
-      } catch (caught) {
-        if (!current) return;
-        setResult(EMPTY_RESULT);
-        setError(caught.message || 'No pudimos cargar los movimientos.');
-      } finally {
-        if (current) setLoading(false);
-      }
-    }
-    load();
-    return () => { current = false; };
-  }, [token, filters, page, refreshKey, reloadKey]);
-  const reload = () => setReloadKey((key) => key + 1);
+  const { result, categories, error, loading, reload } = useTransactions({ token, filters, page, refreshKey });
   const updateFilters = (changes) => {
     setFilters((current) => ({ ...current, ...changes }));
     setPage(1);
