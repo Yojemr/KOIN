@@ -1,0 +1,104 @@
+html:has(.reactapp-landing),
+html:has(.reactapp-auth) {
+  font-size: 16px;
+}
+
+html:has(.reactapp-landing) {
+  scroll-behavior: smooth;
+}
+
+.reactapp-landing {
+  --font-sans: 'DM Sans', sans-serif;
+  --font-japanese: 'Zen Kaku Gothic New', 'Noto Sans JP', sans-serif;
+  --color-bg: var(--md-sys-color-background, #f8f9fa);
+  --color-paper: var(--md-sys-color-surface-container-low, #f9fafb);
+  --color-card: var(--md-sys-color-surface, #fff);
+  --color-ink: var(--md-sys-color-on-background, #171717);
+  --color-ink-soft: var(--md-sys-color-on-surface-variant, #444748);
+  --color-muted: var(--md-sys-color-outline, #646969);
+  --color-purple: var(--md-sys-color-primary, #9333ea);
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.landing-skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--md-sys-color-surface, #fff);
+  color: var(--md-sys-color-on-surface, #171717);
+  transform: translateY(-160%);
+}
+
+.landing-skip-link:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary, #7e22ce);
+  outline-offset: 3px;
+  transform: translateY(0);
+}
+
+.reactapp-landing .hero__panel {
+  background: var(--md-sys-color-primary, #7e22ce);
+  color: var(--md-sys-color-on-primary, #fff);
+}
+
+.reactapp-landing .hero__name,
+.reactapp-landing .hero__name .hero__char-inner,
+.reactapp-landing .hero__eyebrow,
+.reactapp-landing .hero__scroll {
+  color: var(--md-sys-color-on-primary, #fff);
+}
+
+.reactapp-landing .hero__name,
+.reactapp-landing .hero__name .hero__char-inner {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+
+.reactapp-landing .footer {
+  background: var(--color-bg);
+}
+
+.reactapp-landing .footer__headline {
+  color: var(--color-ink);
+}
+
+.reactapp-landing .footer__disclaimer {
+  color: var(--color-muted);
+}
+
+.reactapp-landing .footer__watermark {
+  color: color-mix(in srgb, var(--md-sys-color-primary, #9333ea) 10%, transparent);
+}
+
+.reactapp-landing .footer__fade {
+  background: linear-gradient(0deg, var(--color-bg) 15%, transparent 100%);
+}
+
+.reactapp-landing #top,
+.reactapp-landing #footer {
+  scroll-margin-top: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.reactapp-landing) {
+    scroll-behavior: auto;
+  }
+
+  .reactapp-landing .hero__name .hero__char {
+    animation: none;
+  }
+
+  .reactapp-landing .footer--reveal-ready .footer__headline,
+  .reactapp-landing .footer--reveal-ready .footer__disclaimer,
+  .reactapp-landing .footer--reveal-ready .footer__watermark {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
