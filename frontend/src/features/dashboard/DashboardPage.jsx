@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { currentMonth, financeService, formatExpenseMoney, formatIncomeMoney, formatMoney, isPositiveAmount, percentageOf } from '../../shared/api/finance.service.js';
+import { useMemo, useRef, useState } from 'react';
+import { useDashboardData } from './useDashboardData.js';
+import { currentMonth, formatExpenseMoney, formatIncomeMoney, formatMoney, isPositiveAmount, percentageOf } from '../../shared/api/finance.service.js';
 import {
   CategoryEmoji,
   IconArrowUpRight,
@@ -27,10 +28,6 @@ function shortDateGroupLabel(dateStr) {
   const monthCap = monthRaw.charAt(0).toUpperCase() + monthRaw.slice(1);
   const year = String(date.getFullYear()).slice(-2);
   return `${day} ${monthCap} ${year}`;
-}
-function monthEnd(month) {
-  const [year, monthNumber] = month.split('-').map(Number);
-  return `${month}-${String(new Date(year, monthNumber, 0).getDate()).padStart(2, '0')}`;
 }
 function toNumeric(value) {
   const parsed = Number(value ?? 0);
@@ -117,75 +114,34 @@ function ExpenseDonut({ categories, totalExpense, currency }) {
 }
 export default function DashboardPage({ token, currency, baseBudget, darkMode = false, onNavigate, refreshKey = 0 }) {
   const [month] = useState(currentMonth);
-  const [summary, setSummary] = useState(null);
-  const [recentTransactions, setRecentTransactions] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState('EXPENSE');
   const [editingTx, setEditingTx] = useState(null);
   const [initialDescription, setInitialDescription] = useState('');
-  const defaultYear = String(new Date().getFullYear());
+  const [defaultYear, defaultMonth] = month.split('-');
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const filterTriggerRef = useRef(null);
   const [balanceDetailOpen, setBalanceDetailOpen] = useState(false);
   const [filters, setFilters] = useState({
-    month: '',
+    month: defaultMonth,
     year: defaultYear,
     categoryId: '',
     type: '',
   });
   const hasActiveFilters = Boolean(
-    filters.month || filters.categoryId || filters.type || filters.year !== defaultYear,
+    filters.month !== defaultMonth || filters.year !== defaultYear || filters.categoryId || filters.type,
   );
   const resetFilters = () => {
     setFilters({
-      month: '',
+      month: defaultMonth,
       year: defaultYear,
       categoryId: '',
       type: '',
     });
   };
-  const loadDashboard = useCallback(async () => {
-    setLoading(true);
-    try {
-      const txQuery = { page: 1, limit: 8 };
-      if (hasActiveFilters) {
-        if (filters.year && filters.month) {
-          const targetMonth = `${filters.year}-${filters.month}`;
-          txQuery.from = `${targetMonth}-01`;
-          txQuery.to = monthEnd(targetMonth);
-        } else if (filters.year) {
-          txQuery.from = `${filters.year}-01-01`;
-          txQuery.to = `${filters.year}-12-31`;
-        }
-        if (filters.categoryId) txQuery.categoryId = filters.categoryId;
-        if (filters.type) txQuery.type = filters.type;
-      } else {
-        txQuery.from = `${month}-01`;
-        txQuery.to = monthEnd(month);
-      }
-      const [value, movements, categoryList] = await Promise.all([
-        financeService.dashboard(token, month),
-        financeService.transactions(token, txQuery),
-        financeService.categories(token),
-      ]);
-      setSummary(value);
-      setRecentTransactions(movements.data ?? []);
-      setCategories(categoryList ?? []);
-      setError('');
-    } catch (caught) {
-      setError(caught.message || 'No pudimos cargar el resumen.');
-      setSummary(null);
-      setRecentTransactions([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [token, month, refreshKey, hasActiveFilters, filters]);
-  useEffect(() => {
-    loadDashboard();
-  }, [loadDashboard]);
+  const { summary, recentTransactions, categories, error, loading, reload } = useDashboardData({
+    token, month, filters, refreshKey,
+  });
   const expenseCategories = useMemo(
     () =>
       (summary?.categories?.filter((category) => isPositiveAmount(category.expense)) ?? []).sort(
@@ -222,7 +178,7 @@ export default function DashboardPage({ token, currency, baseBudget, darkMode = 
       {error && (
         <div className="koin-alert" role="alert">
           <span>{error}</span>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={loadDashboard}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={reload}>
             Reintentar
           </button>
         </div>
@@ -481,7 +437,7 @@ export default function DashboardPage({ token, currency, baseBudget, darkMode = 
         initialType={modalType}
         initialDescription={initialDescription}
         onClose={() => setModalOpen(false)}
-        onSaved={loadDashboard}
+        onSaved={reload}
       />
       {balanceDetailOpen && (
         <BalanceDetail
