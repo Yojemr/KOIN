@@ -1,9 +1,9 @@
 # KOIN
 
 Administrador web de finanzas personales para registrar ingresos y gastos, organizar movimientos por categoría y controlar presupuestos mensuales.
-Proyecto desarrollado como parte del Taller 4 del programa de Análisis y Desarrollo de Software (ADSO) del SENA.
+KOIN es el proyecto del Taller 4 del programa de Análisis y Desarrollo de Software (ADSO) del SENA.
 
-[Instalación local](#instalación-local) · [API REST](#api-rest) · [Pruebas](#pruebas) · [Despliegue](#despliegue)
+[Abrir KOIN](https://koin-one.vercel.app/) · [Swagger](https://koin-api-dev.onrender.com/docs/) · [Instalación local](#instalación-local) · [Pruebas](#pruebas)
 
 ## Integrantes
 | Integrante | GitHub |
@@ -16,13 +16,14 @@ Proyecto desarrollado como parte del Taller 4 del programa de Análisis y Desarr
 ## Servicios desplegados
 | Servicio | Plataforma | Acceso |
 | --- | --- | --- |
-| API REST de desarrollo | Render | [KOIN API](https://koin-api-dev.onrender.com/api/v1) |
+| Aplicación web y PWA | Vercel | [KOIN](https://koin-one.vercel.app/) |
+| API REST | Render | [KOIN API](https://koin-api-dev.onrender.com/api/v1) |
 | Documentación interactiva | Swagger | [Swagger UI](https://koin-api-dev.onrender.com/docs/) |
 | Especificación de la API | OpenAPI | [OpenAPI JSON](https://koin-api-dev.onrender.com/openapi.json) |
 | Estado del servicio | Render | [Health Check](https://koin-api-dev.onrender.com/health) |
 | Base de datos | Neon · PostgreSQL | Acceso privado |
-| Frontend | Vercel | Pendiente de despliegue |
-El entorno de desarrollo de la API utiliza Render y una instancia PostgreSQL administrada mediante Neon. Las credenciales de conexión y las claves de autenticación se gestionan mediante variables de entorno.
+
+El frontend consume la API por HTTPS. Express consulta PostgreSQL en Neon mediante Prisma. Las credenciales de conexión y la clave de firma JWT se configuran en el backend.
 ## Alcance del taller
 - Registro, inicio de sesión con JWT, persistencia de sesión y perfil con moneda y presupuesto base.
 - Panel mensual con balance, indicadores de ingresos y egresos y gráficos por categoría.
@@ -47,8 +48,8 @@ El entorno de desarrollo de la API utiliza Render y una instancia PostgreSQL adm
 | Interfaces de usuario | Dashboard, autenticación, perfil, transacciones, categorías y presupuestos implementados en el frontend |
 | Presupuestos y alertas | CRUD de API y vistas con consumo mensual implementados |
 | Dashboard mensual | API y resumen visual mensual implementados |
-| PWA | Manifiesto, íconos y service worker para recursos estáticos. Instalación desde el frontend público pendiente de verificación |
-| Despliegue del frontend | Pendiente de configurar y publicar en Vercel |
+| PWA | Manifiesto en modo independiente, íconos y service worker para recursos estáticos |
+| Despliegue del frontend | Publicado en Vercel |
 | Recuperación de contraseña | Pantalla disponible con el envío deshabilitado |
 ## Arquitectura
 | Componente | Tecnología | Ubicación |
@@ -59,6 +60,8 @@ El entorno de desarrollo de la API utiliza Render y una instancia PostgreSQL adm
 | Integración continua | GitHub Actions | `.github/workflows/` |
 | Control de versiones | Git y GitHub | `main`, `develop` y `feature/*` |
 El frontend consume la API REST mediante un cliente HTTP compartido. Express valida las solicitudes, controla el acceso a los recursos mediante JWT y utiliza Prisma ORM para consultar y modificar los registros almacenados en PostgreSQL.
+
+La autenticación, el dashboard y los movimientos encapsulan el acceso a datos y el estado de sus consultas en los hooks `useAuth`, `useDashboardData` y `useTransactions`. Cada módulo conserva sus componentes y reglas junto a sus pantallas.
 ### Estructura del proyecto
 ```text
 KOIN/
@@ -270,34 +273,46 @@ En desarrollo local se admiten por defecto los orígenes `http://localhost:5173`
 ### Frontend
 | Variable | Descripción |
 | --- | --- |
-| `VITE_API_BASE_URL` | URL base del backend que consume la aplicación. |
+| `VITE_API_BASE_URL` | Origen del backend, por ejemplo `https://koin-api-dev.onrender.com`. El cliente agrega el prefijo `/api/v1`. |
 Los archivos `.env.example` sirven como referencia para la configuración. Los archivos `.env`, las contraseñas, las claves JWT y las cadenas de conexión reales no deben incorporarse al repositorio.
 ## Despliegue
 ### Backend — Render
-El entorno de desarrollo utiliza Render como plataforma de alojamiento de la API.
-URL: https://koin-api-dev.onrender.com/
-Configuración de referencia:
+
 | Parámetro | Valor |
 | --- | --- |
-| Rama | `develop` |
+| Rama de producción | `main` |
 | Root Directory | `backend` |
 | Runtime | Node.js 24.x |
 | Build Command | `pnpm install --frozen-lockfile && pnpm db:generate` |
 | Start Command | `pnpm start` |
 | Health Check Path | `/health` |
 | Host | `0.0.0.0` |
-Las variables de entorno se configuran desde el panel de administración de Render. El puerto de escucha debe corresponder al asignado por la plataforma.
-La generación del cliente Prisma no aplica las migraciones. Estas deben ejecutarse de forma controlada contra la base correspondiente:
+Configura `DATABASE_URL`, `JWT_SECRET`, `HOST=0.0.0.0` y `CORS_ORIGINS` en Render. La lista `CORS_ORIGINS` debe incluir `https://koin-one.vercel.app`. Render asigna el puerto.
+
+Cuando un despliegue incluye cambios de esquema, comprueba el estado y aplica las migraciones versionadas en la base del entorno correspondiente:
 ```sh
+pnpm exec prisma migrate status
 pnpm exec prisma migrate deploy
 ```
 ### Base de datos — Neon
 PostgreSQL se administra mediante Neon. La API puede utilizar una conexión agrupada mediante `DATABASE_URL`, mientras que Prisma CLI puede utilizar una conexión directa mediante `DIRECT_URL`.
 Las modificaciones al esquema y las migraciones se coordinan con el líder del proyecto para mantener la consistencia entre el código y la base de datos.
 ### Frontend — Vercel
-La compilación se ejecuta desde `frontend/` con `pnpm build` y genera `frontend/dist/`. Configura `VITE_API_BASE_URL` con la URL base de Render y autoriza el origen público en `CORS_ORIGINS` del backend.
 
-La verificación de publicación incluye abrir el frontend por HTTPS, iniciar sesión, consultar movimientos y comprobar la instalación de la PWA. El service worker almacena recursos estáticos del mismo origen. Las respuestas de la API quedan fuera de su caché.
+| Parámetro | Valor de referencia |
+| --- | --- |
+| Directorio raíz | `frontend` |
+| Framework | Vite |
+| Instalación | `pnpm install --frozen-lockfile` |
+| Compilación | `pnpm build` |
+| Salida | `dist` |
+| Variable pública | `VITE_API_BASE_URL=https://koin-api-dev.onrender.com` |
+
+### Instalar KOIN
+
+Abre [KOIN](https://koin-one.vercel.app/) en un navegador compatible y selecciona **Instalar KOIN** o **Añadir a pantalla de inicio** en su menú. La aplicación se abre en una ventana independiente.
+
+El service worker guarda recursos estáticos del mismo origen. La consulta y modificación de datos financieros requieren conexión. La caché excluye las respuestas de la API.
 ## Pruebas
 Las pruebas unitarias cubren validaciones, contraseñas, JWT y el comportamiento de la API. Las pruebas de integración verifican las operaciones contra una instancia PostgreSQL.
 Desde `backend/`:
@@ -310,10 +325,10 @@ Las pruebas de integración aplican migraciones y vacían las tablas de KOIN en 
 Sin `TEST_DATABASE_URL`, las pruebas de integración se omiten y el resto de la suite se ejecuta con normalidad.
 Para probar los cálculos monetarios y verificar la compilación del frontend, desde `frontend/`:
 ```sh
-node --test
+pnpm test
 pnpm build
 ```
-GitHub Actions ejecuta las comprobaciones correspondientes al backend y al frontend durante las revisiones de Pull Requests hacia `develop` y `main`, utilizando una instancia PostgreSQL independiente para las pruebas.
+GitHub Actions ejecuta las pruebas de ambos servicios y la compilación de Vite en los PR hacia `develop` y `main`. Las pruebas de integración usan una instancia PostgreSQL temporal.
 ## Trabajo en equipo
 El proyecto utiliza un flujo de desarrollo colaborativo basado en ramas y Pull Requests.
 | Rama | Propósito |
