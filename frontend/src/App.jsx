@@ -7,6 +7,7 @@ import {
   IconCategories,
   IconDashboard,
   IconExpandAll,
+  IconFeedback,
   IconGrid,
   IconLogout,
   IconPalette,
@@ -26,6 +27,7 @@ const SettingsModal = lazy(() => import('./features/auth/pages/ProfilePage.jsx')
 const BudgetsPage = lazy(() => import('./features/budgets/BudgetsPage.jsx'));
 const CategoriesPage = lazy(() => import('./features/categories/CategoriesPage.jsx'));
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage.jsx'));
+const FeedbackPage = lazy(() => import('./features/feedback/FeedbackPage.jsx'));
 const LandingPage = lazy(() => import('./features/landing/LandingPage.jsx'));
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage.jsx'));
 const AdminPage = lazy(() => import('./features/admin/AdminPage.jsx'));
@@ -90,7 +92,7 @@ function Workspace({ darkMode, accentId, onSelectAccent }) {
     } catch {
     }
   };
-  const appPage = ['transactions', 'budgets', 'categories', 'profile', 'admin'].includes(page) ? page : 'dashboard';
+  const appPage = ['transactions', 'budgets', 'categories', 'profile', 'admin', 'feedback'].includes(page) ? page : 'dashboard';
   const themeClass = darkMode ? 'theme-dark' : '';
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -184,6 +186,7 @@ function Workspace({ darkMode, accentId, onSelectAccent }) {
     budgets: <BudgetsPage token={activeToken} currency={activeUser.currency} refreshKey={refreshKey} />,
     categories: <CategoriesPage token={activeToken} refreshKey={refreshKey} />,
     admin: <AdminPage token={activeToken} />,
+    feedback: <FeedbackPage onBack={() => setPage('dashboard')} />,
     profile: (
       <ProfilePage
         embedded
@@ -232,6 +235,18 @@ function Workspace({ darkMode, accentId, onSelectAccent }) {
       >
         <IconPalette size={16} />
         <span>Apariencia</span>
+      </button>
+      <button
+        type="button"
+        className="options-popover__item"
+        role="menuitem"
+        onClick={() => {
+          closeOptions();
+          setPage('feedback');
+        }}
+      >
+        <IconFeedback size={16} />
+        <span>Dar Feedback</span>
       </button>
       <button
         type="button"

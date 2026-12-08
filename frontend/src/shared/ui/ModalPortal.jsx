@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 const PANEL_SELECTOR = [
   '.inspector-drawer', '.preview-modal-card', '.filter-mini-modal',
   '.appearance-mini-modal', '.settings-modal-card', '.modal-card',
-  '.balance-detail-screen',
+  '.balance-detail-screen', '.feedback-detail-screen', '.feedback-composer',
 ].join(', ');
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])', 'input:not([disabled])', 'select:not([disabled])',
@@ -124,10 +124,12 @@ export function ModalPortal({ children, onClose, closeDisabled = false, originEl
     const panelInlineStyle = panel.getAttribute('style');
     const rootInlineStyle = root.getAttribute('style');
     const isFullscreen = panel.classList.contains('balance-detail-screen')
+      || panel.classList.contains('feedback-detail-screen')
       || Number.parseFloat(getComputedStyle(panel).getPropertyValue('--modal-width')) >= 9999;
     const anchorOnMobile = panel.classList.contains('confirmation-dialog--logout')
       || panel.classList.contains('filter-mini-modal');
-    const shouldCenterOnDesktop = () => panel.classList.contains('settings-modal-card')
+    const shouldCenterOnDesktop = () => (panel.classList.contains('settings-modal-card')
+      || panel.classList.contains('feedback-composer'))
       && !window.matchMedia('(max-width: 680px)').matches;
     root.style.zIndex = String(10000 + modalStack.length * 2);
     lockBodyScroll();

@@ -32,6 +32,12 @@ const RIPPLE_TARGET_SELECTOR = [
   '.square-tile',
   '.category-card',
   '.budget-card',
+  '.feedback-back',
+  '.feedback-icon-btn',
+  '.feedback-pill-btn',
+  '.feedback-like-btn',
+  '.feedback-delete-btn',
+  '.feedback-compose-card',
 ].join(', ');
 const State = {
   INACTIVE: 0,
